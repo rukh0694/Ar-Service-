@@ -1,0 +1,142 @@
+name: Build CARE APK
+
+# Runs on every push and can be started by hand (Actions tab > Build CARE APK > Run workflow).
+# Works in two layouts:
+#   1) the project files are in the repository (settings.gradle.kts at the top), or
+#   2) you uploaded CARE-Android-Source.zip to the repository root (phone-friendly): it is unpacked here.
+on:
+  push:
+  workflow_dispatch:
+    inputs:
+      allow_missing_face_models:
+        description: 'Build even if the face models cannot be downloaded (default: the build FAILS)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Locate project (unpack the ZIP if needed)
+        run: |
+          if [ -f settings.gradle.kts ]; then
+            echo "PROJECT_DIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          else
+            Z=$(ls -1 *.zip 2>/dev/null | head -1 || true)
+            if [ -z "$Z" ]; then echo "::error::No project files and no .zip found in the repository root."; exit 1; fi
+            echo "Unpacking $Z"
+            mkdir -p "$RUNNER_TEMP/src"
+            unzip -q "$Z" -d "$RUNNER_TEMP/src"
+            S=$(find "$RUNNER_TEMP/src" -name settings.gradle.kts | head -1)
+            if [ -z "$S" ]; then echo "::error::settings.gradle.kts not found inside the zip."; exit 1; fi
+            echo "PROJECT_DIR=$(dirname "$S")" >> "$GITHUB_ENV"
+          fi
+
+      - name: Static project checks (landscape, no removed systems, no location permission)
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          fail=0
+          grep -q 'screenOrientation="sensorLandscape"' app/src/main/AndroidManifest.xml || { echo "::error::AndroidManifest.xml is not landscape"; fail=1; }
+          if grep -q 'screenOrientation="portrait"' app/src/main/AndroidManifest.xml; then echo "::error::portrait lock found"; fail=1; fi
+          if grep -Eq 'ACCESS_(FINE|COARSE)_LOCATION' app/src/main/AndroidManifest.xml; then echo "::error::location permission found"; fail=1; fi
+          if grep -rIl -i -e "dro""ne" --exclude-dir=build --exclude-dir=.git --exclude-dir=.gradle --exclude-dir=.github . ; then echo "::error::references to the removed system found in the files listed above"; fail=1; fi
+          if [ "$fail" = "1" ]; then exit 1; fi
+          echo "Static checks passed."
+
+      - name: Face models (verify bundled files, download if absent, FAIL if impossible)
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set +e
+          bash tools/fetch_models.sh app/src/main/assets/models
+          rc=$?
+          set -e
+          if [ "$rc" -ne 0 ]; then
+            {
+              echo "## Face models: MISSING"
+              echo "The YuNet / SFace model files could not be found or verified. See the log of this step."
+            } >> "$GITHUB_STEP_SUMMARY"
+            if [ "${{ inputs.allow_missing_face_models }}" = "true" ]; then
+              echo "::warning::Building WITHOUT face models because allow_missing_face_models was set. The face system is unavailable in this APK."
+              echo "FACE_MODELS=missing" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            echo "::error::Face models are missing or failed verification. Re-run the workflow, or start it manually with allow_missing_face_models=true to build without them."
+            exit 1
+          fi
+          echo "FACE_MODELS=present" >> "$GITHUB_ENV"
+          echo "## Face models: present and verified (SHA-256)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Accept Android SDK licenses
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Run unit tests (game logic, networking, tracking maths, face-logic with synthetic data)
+        if: success() || failure()
+        continue-on-error: true
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :game-core:test 2>&1 | tee "$RUNNER_TEMP/test.log"
+
+      - name: Collect outputs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "$RUNNER_TEMP"/build.log "$RUNNER_TEMP"/test.log "$RUNNER_TEMP/out/" 2>/dev/null || true
+          cp "$PROJECT_DIR"/app/build/outputs/apk/debug/*.apk "$RUNNER_TEMP/out/CARE-debug.apk" 2>/dev/null || true
+          if [ -d "$PROJECT_DIR/game-core/build/reports/tests" ]; then cp -r "$PROJECT_DIR/game-core/build/reports/tests" "$RUNNER_TEMP/out/test-report"; fi
+
+      - name: Build summary (visible in the run page)
+        if: always()
+        run: |
+          APK="$RUNNER_TEMP/out/CARE-debug.apk"
+          {
+            echo "## CARE build summary"
+            if [ -f "$APK" ]; then
+              echo "- APK: built ($(du -h "$APK" | cut -f1))"
+              if unzip -l "$APK" | grep -q 'assets/models/face_recognition_sface_2021dec.onnx'; then echo "- Face models inside APK: YES"; else echo "- Face models inside APK: NO"; fi
+            else
+              echo "- APK: NOT built (see CARE-build-logs)"
+            fi
+            echo "- Face model check: ${FACE_MODELS:-not reached}"
+            if grep -q "FAILED" "$RUNNER_TEMP/test.log" 2>/dev/null; then echo "- Unit tests: FAILURES (see test.log)"; elif [ -f "$RUNNER_TEMP/test.log" ] && grep -q "BUILD SUCCESSFUL" "$RUNNER_TEMP/test.log"; then echo "- Unit tests: passed"; else echo "- Unit tests: not confirmed"; fi
+            echo "- Note: these unit tests use synthetic data for the face logic; they do not measure real face-recognition accuracy."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CARE-debug-apk
+          path: ${{ runner.temp }}/out/CARE-debug.apk
+          if-no-files-found: warn
+
+      - name: Upload build + test logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CARE-build-logs
+          path: |
+            ${{ runner.temp }}/out/build.log
+            ${{ runner.temp }}/out/test.log
+            ${{ runner.temp }}/out/test-report
+          if-no-files-found: ignore
