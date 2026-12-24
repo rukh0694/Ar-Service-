@@ -51,3 +51,24 @@ dependencies {
     // OpenCV official Maven package (ArUco marker detection). Pinned.
     implementation("org.opencv:opencv:4.9.0")
 }
+
+// CARE Milestone M assets are generated, not committed as binaries: the GitHub
+// connector push is text-only, so a fresh GitHub checkout has no marker PNGs,
+// sound WAVs or 4K graphics PNGs. Generate them before building when missing.
+// A source ZIP that already contains them skips this task.
+val generateCareAssets by tasks.registering(Exec::class) {
+    workingDir = rootDir
+    onlyIf {
+        !file("src/main/assets/graphics/menu_bg.png").exists() ||
+            !file("src/main/assets/markers/marker_00.png").exists() ||
+            !file("src/main/assets/sounds/fire_rifle.wav").exists()
+    }
+    commandLine(
+        "bash", "-c",
+        "python3 -m pip install --quiet pillow numpy opencv-contrib-python-headless && " +
+            "python3 tools/generate_graphics_assets.py --force && " +
+            "python3 tools/generate_markers.py && " +
+            "python3 tools/generate_sounds.py"
+    )
+}
+tasks.named("preBuild") { dependsOn(generateCareAssets) }

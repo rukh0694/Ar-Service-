@@ -1,4 +1,10 @@
 #!/bin/sh
+# CARE: GitHub connector pushes cannot include the binary wrapper jar. When it is
+# absent but Gradle is installed (GitHub Actions setup-gradle), use that Gradle.
+CARE_SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+if [ ! -f "$CARE_SCRIPT_DIR/gradle/wrapper/gradle-wrapper.jar" ] && command -v gradle >/dev/null 2>&1; then
+    exec gradle "$@"
+fi
 
 #
 # Copyright © 2015-2021 the original authors.
