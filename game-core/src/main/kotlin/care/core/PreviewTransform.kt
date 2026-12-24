@@ -1,13 +1,15 @@
 package care.core
 
-import kotlin.math.min
+import kotlin.math.max
 
 /**
  * Single coordinate transform shared by the camera preview, AR brackets, crosshair
  * targeting and (in later milestones) the 3D weapon and scope.
  *
- * B1 uses FIT_CENTER (letterbox): the whole analysis frame is visible, nothing is
- * cropped and nothing is stretched. Coordinates in the analysis frame are
+ * Milestone N uses FILL_CENTER for matches: the 1.0x camera image fills the
+ * complete landscape phone screen with no black bars and no stretching. Only
+ * the minimum edge crop needed to match the phone aspect ratio is applied;
+ * camera zoom itself stays at 1.0x. Coordinates in the analysis frame are
  * normalised (u, v in 0..1, upright); screen coordinates are pixels in the view.
  */
 class PreviewTransform(
@@ -20,10 +22,10 @@ class PreviewTransform(
      *  Digital crop magnifies existing sensor pixels; it creates no new detail. */
     val zoom: Double = 1.0
 ) {
-    /** Pixels per analysis-frame pixel. min() = fit whole frame (letterbox), times scope zoom. */
+    /** Pixels per analysis-frame pixel. max() = fill complete screen (FILL_CENTER), times scope zoom. */
     val scale: Double =
         if (frameW <= 0 || frameH <= 0 || viewW <= 0 || viewH <= 0) 0.0
-        else min(viewW.toDouble() / frameW, viewH.toDouble() / frameH) * zoom.coerceAtLeast(1.0)
+        else max(viewW.toDouble() / frameW, viewH.toDouble() / frameH) * zoom.coerceAtLeast(1.0)
 
     val drawnW: Double = frameW * scale
     val drawnH: Double = frameH * scale
@@ -33,7 +35,7 @@ class PreviewTransform(
     fun toScreenX(u: Double): Float = (offsetX + u * drawnW).toFloat()
     fun toScreenY(v: Double): Float = (offsetY + v * drawnH).toFloat()
 
-    /** Centre of the drawn camera image; the crosshair/aim ray must use this, not the raw view centre when letterboxed. */
+    /** Centre of the drawn camera image; with FILL_CENTER this is also the complete-screen centre. */
     fun centreX(): Float = (offsetX + drawnW / 2.0).toFloat()
     fun centreY(): Float = (offsetY + drawnH / 2.0).toFloat()
 

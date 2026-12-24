@@ -30,9 +30,12 @@ import kotlin.math.roundToInt
  * B1 changes from v1.2:
  * - The camera is chosen from Camera2 characteristics (CameraCaps), not assumed
  *   to be DEFAULT_BACK_CAMERA, and zoom is explicitly set to 1.0x after binding.
- * - No forced 16:9. Preview and analysis targets preserve the sensor aspect
- *   ratio so both streams share the natural field of view; the PreviewView is
- *   FIT_CENTER (letterbox) and ArOverlayView uses the same PreviewTransform.
+ * - Milestone N match mode requests preview/analysis sizes matching the
+ *   complete landscape phone aspect ratio as closely as the camera allows,
+ *   then PreviewView FILL_CENTER fills the screen at 1.0x zoom with only the
+ *   minimum edge crop and no stretching. ArOverlayView uses the same
+ *   PreviewTransform, so brackets/crosshair stay aligned. Portrait enrollment
+ *   keeps the sensor-aspect target.
  * - stop() unbinds everything and shuts the analysis thread down so the camera
  *   is released when leaving gameplay.
  */
@@ -42,7 +45,8 @@ class CameraController(
     private val previewView: PreviewView,
     private val profile: Profile,
     private val onImage: (ImageProxy) -> Unit,
-    private val onError: (String) -> Unit
+    private val onError: (String) -> Unit,
+    private val fullScreenLandscape: Boolean = false
 ) {
     private var provider: ProcessCameraProvider? = null
     private var executor: ExecutorService? = null
@@ -81,6 +85,14 @@ class CameraController(
                     }
                 }
 
+                val displayAspect = if (fullScreenLandscape) {
+                    val metrics = ctx.resources.displayMetrics
+                    val longSide = maxOf(metrics.widthPixels, metrics.heightPixels).toDouble()
+                    val shortSide = minOf(metrics.widthPixels, metrics.heightPixels).toDouble()
+                    if (shortSide > 0) (longSide / shortSide).coerceIn(1.6, 2.4) else null
+                } else null
+                if (displayAspect != null) Diag.log("camera", "full-screen landscape aspect target=$displayAspect zoom=1.0")
+
                 fun selectorFor(target: Size): ResolutionSelector =
                     ResolutionSelector.Builder()
                         .setResolutionStrategy(
@@ -101,8 +113,8 @@ class CameraController(
                 var cam: Camera? = null
                 var lastError: Throwable? = null
                 for (attempt in attempts) {
-                    val analysisTarget = targetSize(selected, attempt.analysisW, attempt.analysisH)
-                    val previewTarget = targetSize(selected, attempt.previewW, attempt.previewH)
+                    val analysisTarget = targetSize(selected, attempt.analysisW, attempt.analysisH, displayAspect)
+                    val previewTarget = targetSize(selected, attempt.previewW, attempt.previewH, displayAspect)
                     val preview = Preview.Builder().setResolutionSelector(selectorFor(previewTarget)).build()
                     preview.setSurfaceProvider(previewView.surfaceProvider)
                     val analysis = ImageAnalysis.Builder()
@@ -156,7 +168,21 @@ class CameraController(
     }
 
     companion object {
-        fun targetSize(selected: CameraInfoSummary?, budgetW: Int, budgetH: Int): Size {
+        fun targetSize(
+            selected: CameraInfoSummary?,
+            budgetW: Int,
+            budgetH: Int,
+            displayAspect: Double? = null
+        ): Size {
+            if (displayAspect != null && displayAspect > 1.0) {
+                // Keep the profile's long-side resolution, but shape the stream
+                // like the complete landscape phone. This avoids a small
+                // letterboxed square and avoids digital zoom: the camera stays
+                // at 1.0x and only unavoidable edge crop remains.
+                val w = max(320, (budgetW / 2) * 2)
+                val h = max(240, ((w / displayAspect) / 2.0).roundToInt() * 2)
+                return Size(w, h)
+            }
             val active = selected?.activeArray ?: return Size(budgetW, budgetH)
             val longSide = max(active.width, active.height).toDouble()
             val shortSide = minOf(active.width, active.height).toDouble()

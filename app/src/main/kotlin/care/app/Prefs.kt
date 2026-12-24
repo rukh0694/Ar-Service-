@@ -34,6 +34,17 @@ class Prefs(ctx: Context) {
     var hudScale: Float
         get() = sp.getFloat("hud", 1.0f)
         set(v) = sp.edit().putFloat("hud", v).apply()
+
+    /** Milestone N: per-button HUD editor placement. Null = original default position/size/opacity. */
+    fun hudPlacement(key: String): HudPlacement? = HudPlacement.decode(sp.getString("hudctl_$key", null))
+    fun saveHudPlacement(key: String, placement: HudPlacement) {
+        sp.edit().putString("hudctl_$key", placement.encode()).apply()
+    }
+    fun resetHudLayout() {
+        val e = sp.edit()
+        for (spec in HudLayout.specs) e.remove("hudctl_${spec.key}")
+        e.apply()
+    }
     var vibration: Boolean
         get() = sp.getBoolean("vib", true)
         set(v) = sp.edit().putBoolean("vib", v).apply()

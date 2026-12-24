@@ -89,7 +89,9 @@ fun MainActivity.showSettings() {
 
     val ctl = Ui.card(this)
     ctl.addView(Ui.tv(this, "Controls & accessibility", 15f, Ui.ACCENT, true))
-    ctl.addView(Ui.stepper(this, "HUD size", (prefs.hudScale * 100).toInt(), 80, 140, 10, { "$it%" }) { prefs.hudScale = it / 100f }, Ui.lp(top = 8))
+    ctl.addView(Ui.stepper(this, "HUD panel size", (prefs.hudScale * 100).toInt(), 80, 140, 10, { "$it%" }) { prefs.hudScale = it / 100f }, Ui.lp(top = 8))
+    ctl.addView(Ui.note(this, "Full HUD editor: drag FIRE, ADS, RUN, SCOPE, RELOAD, GRENADE, MEDICAL, SWITCH, Pause and Settings anywhere on the landscape screen. Tap a button in the editor to change its size and opacity, or reset everything to the original layout."))
+    ctl.addView(Ui.btn(this, "Open full HUD editor", true, true) { showHudEditor() }, Ui.lp(top = 8))
     fun toggle(label: String, get: () -> Boolean, set: (Boolean) -> Unit) {
         val b = Ui.btn(this, "$label: ${if (get()) "ON" else "OFF"}") {}
         b.setOnClickListener { set(!get()); b.text = "$label: ${if (get()) "ON" else "OFF"}" }

@@ -11,8 +11,8 @@ android {
         applicationId = "care.ar.game"
         minSdk = 30
         targetSdk = 34
-        versionCode = 17
-        versionName = "2.3.1-m-fix"
+        versionCode = 18
+        versionName = "2.4.0-n"
         // Both phones (Realme C61, vivo Y03) are arm64. armeabi-v7a kept for older 32-bit userspace builds.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }

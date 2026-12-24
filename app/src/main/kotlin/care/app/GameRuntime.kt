@@ -97,9 +97,12 @@ class GameRuntime(
             personTracker = PersonTracker(faceService.bodyBank) { faceService.bank.enrolledIds() - link.myId }
             converter = FrameConverter()
         }
-        camera = CameraController(act, act, previewView, profile, ::onImage) { err ->
-            cameraError = err; Diag.log("camera", "error: $err")
-        }.also { it.start() }
+        camera = CameraController(
+            act, act, previewView, profile,
+            onImage = ::onImage,
+            onError = { err -> cameraError = err; Diag.log("camera", "error: $err") },
+            fullScreenLandscape = true
+        ).also { it.start() }
         Diag.log("game", "runtime started; vision=${detector.available} orientation=${orientation.available}")
     }
 
@@ -223,11 +226,11 @@ class GameRuntime(
 
     private fun markerViews(): List<TrackView> = synchronized(tmLock) { tm?.views(SystemClock.elapsedRealtime(), rot, orientation.current) ?: emptyList() }
 
-    /** Focal length in screen pixels for a view of size W x H (FIT_CENTER letterbox), or null before the first frame. */
+    /** Focal length in screen pixels for a view of size W x H (FILL_CENTER complete screen), or null before the first frame. */
     fun screenFocalPx(w: Int, h: Int): Double? {
         val intr = synchronized(tmLock) { tm?.intr } ?: faceIntr ?: return null
         if (uw == 0 || uh == 0) return null
-        return intr.fPx * minOf(w.toDouble() / uw, h.toDouble() / uh) // FIT_CENTER letterbox scale (B1)
+        return intr.fPx * maxOf(w.toDouble() / uw, h.toDouble() / uh) // FILL_CENTER complete-screen scale (Milestone N)
     }
 
     // ------------------------------------------------------------------ input

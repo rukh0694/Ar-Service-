@@ -1,4 +1,4 @@
-# CARE HANDOFF (Milestone M maximum-graphics package, 23 Dec 2026)
+# CARE HANDOFF (Milestone N HUD editor + complete-screen 1x landscape, 24 Dec 2026)
 
 ## 1. What CARE is
 Offline local-multiplayer physical AR Android combat game. Real environment via rear
@@ -87,3 +87,16 @@ textures, expands weapons to 317-341 3D parts each, and upgrades lighting/effect
 The generated PNGs are not in the small source ZIP; the workflow runs
 tools/generate_graphics_assets.py before building so the APK contains them.
 Test with docs/PHONE_TEST_PLAN_M.md. Phone verification is still pending.
+
+## Milestone N update (24 Dec 2026)
+Ajmal asked for a full HUD editor and landscape on the complete phone screen,
+not a small square/rectangle, without very zoomed or very far camera view.
+N adds Settings → Open full HUD editor (landscape editor, portrait Settings on
+Done/Back): drag Pause/Settings/FIRE/RUN/ADS/SCOPE/RELOAD/GRENADE/MEDICAL/
+SWITCH anywhere, per-button size 60-160%, opacity 25-100%, auto-save, reset.
+Match camera fills the complete landscape phone at exactly 1.0x zoom:
+phone-aspect preview/analysis targets, FILL_CENTER, no black bars, no stretch,
+minimum edge crop, hidden system bars, shared PreviewTransform for overlay.
+Version 2.4.0-n (versionCode 18). Local core/app compile passed, 102/102
+non-network tests passed, static checks passed. GitHub build and phone
+verification are still required; test with docs/PHONE_TEST_PLAN_N.md.

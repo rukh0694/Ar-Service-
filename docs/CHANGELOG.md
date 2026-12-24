@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.4.0-n (Milestone N full HUD editor + complete-screen 1x landscape, 24 Dec 2026)
+- Full HUD editor in Settings: landscape editor screen; drag Pause, Settings,
+  FIRE, RUN, ADS, SCOPE, RELOAD, GRENADE, MEDICAL and SWITCH anywhere.
+- Tap any button in the editor to change its size (60-160%) and opacity
+  (25-100%). Changes save automatically on the phone and apply in matches;
+  Reset restores the original screenshot-matched layout.
+- Match camera now fills the complete landscape phone screen: standard rear
+  camera stays at exactly 1.0x zoom, preview/analysis are shaped to the phone
+  aspect as closely as the camera allows, FILL_CENTER removes black bars with
+  no stretching and only minimum edge crop, and system bars are hidden during
+  matches (swipe from edge to reveal temporarily).
+- PreviewTransform, brackets, labels, crosshair, scope and focal-length math
+  all use the same complete-screen transform.
+- Gameplay, damage, range, hit rules, networking and identification unchanged.
+- Phone verification still required for editor touch feel and camera field of
+  view on Realme C61/vivo Y03.
+
 ## 2.3.1-m-fix (Milestone M maximum graphics, 23 Dec 2026)
 - New MAX graphics profile is now the default: highest camera preview target
   (up to 4K, limited by camera/screen), 1080p analysis, 8x MSAA when offered,

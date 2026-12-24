@@ -8,7 +8,6 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.FrameLayout
-import android.widget.LinearLayout
 import androidx.camera.view.PreviewView
 import care.core.*
 import care.net.BaseLink
@@ -34,7 +33,7 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
     private val profile = Profile.fromId(prefs.graphics) ?: Profile.LOW
     private val handler = Handler(Looper.getMainLooper())
     val root = FrameLayout(act)
-    private val preview = PreviewView(act).apply { scaleType = PreviewView.ScaleType.FIT_CENTER }
+    private val preview = PreviewView(act).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
     private val rt = GameRuntime(act, preview, link, prefs, profile)
     private val overlay = ArOverlayView(act, rt, prefs, profile)
     private val weaponView = WeaponView(act, profile, prefs.weaponSkin)
@@ -47,12 +46,28 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
     private var adsHeld = false
     private var scopeOn = false
     private var lastDamageFlash = 0L
+    private var safeLeft = 0
+    private var safeTop = 0
+    private var safeRight = 0
+    private var safeBottom = 0
 
     init {
         root.setBackgroundColor(0xFF000000.toInt())
         root.addView(preview, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(overlay, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
         root.addView(weaponView, FrameLayout.LayoutParams(Ui.MATCH, Ui.MATCH))
+        // Preview/overlay/weapon fill the complete phone. Only touch controls
+        // are kept inside cutout/system-bar safe areas.
+        root.setOnApplyWindowInsetsListener { _, insets ->
+            val cutout = insets.displayCutout
+            safeLeft = maxOf(insets.systemWindowInsetLeft, cutout?.safeInsetLeft ?: 0)
+            safeTop = maxOf(insets.systemWindowInsetTop, cutout?.safeInsetTop ?: 0)
+            safeRight = maxOf(insets.systemWindowInsetRight, cutout?.safeInsetRight ?: 0)
+            safeBottom = maxOf(insets.systemWindowInsetBottom, cutout?.safeInsetBottom ?: 0)
+            applyHudLayout()
+            insets
+        }
+        root.requestApplyInsets()
         buildControls()
         if (Features.FACE_UI && link.mirror.view?.settings?.idMode == IdMode.FACE) {
             val wd = Ui.btn(act, "Withdraw face consent") { link.lobby("fconsent" to false); act.toast("Consent withdrawn: other phones delete your face template.") }
@@ -61,32 +76,78 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
         }
     }
 
-    private fun circle(key: String, label: String, sizeDp: Int, bg: Int, textSp: Float = 13f): Button =
-        Button(act).apply {
-            text = label; textSize = textSp; setTextColor(0xFFFFFFFF.toInt()); isAllCaps = false
-            background = Ui.glass(bg, sizeDp / 2, 0x88FFFFFF.toInt())
+    private fun controlButton(key: String): Button {
+        val spec = HudLayout.spec(key)
+        return Button(act).apply {
+            text = spec.label
+            textSize = spec.textSp
+            setTextColor(0xFFFFFFFF.toInt())
+            isAllCaps = false
+            background = Ui.glass(spec.background, if (spec.circular) 999 else 10, 0x88FFFFFF.toInt())
             elevation = Ui.dpf(7f)
             minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
-            setPadding(0, 0, 0, 0)
+            setPadding(Ui.dp(2), 0, Ui.dp(2), 0)
+            if (key == "swap") {
+                gravity = Gravity.END or Gravity.CENTER_VERTICAL
+                setPadding(0, 0, Ui.dp(8), 0)
+            }
             controls[key] = this
         }
+    }
 
-    private fun add(view: Button, sizeDp: Int, gravity: Int, l: Int = 0, t: Int = 0, r: Int = 0, b: Int = 0) {
-        root.addView(view, FrameLayout.LayoutParams(Ui.dp(sizeDp), Ui.dp(sizeDp), gravity).also {
-            it.leftMargin = Ui.dp(l); it.topMargin = Ui.dp(t); it.rightMargin = Ui.dp(r); it.bottomMargin = Ui.dp(b)
-        })
+    private fun placementFor(spec: HudControlSpec): HudPlacement {
+        val cw = (root.width - safeLeft - safeRight).coerceAtLeast(1)
+        val ch = (root.height - safeTop - safeBottom).coerceAtLeast(1)
+        return (prefs.hudPlacement(spec.key) ?: HudLayout.defaultPlacement(spec, cw, ch)).sanitized()
+    }
+
+    /** Applies the saved HUD-editor layout (or original defaults) to every match button. */
+    private fun applyHudLayout() {
+        if (root.width <= 0 || root.height <= 0) return
+        val cw = (root.width - safeLeft - safeRight).coerceAtLeast(1)
+        val ch = (root.height - safeTop - safeBottom).coerceAtLeast(1)
+        for (spec in HudLayout.specs) {
+            val button = controls[spec.key] ?: continue
+            val placement = placementFor(spec)
+            val w = HudLayout.widthPx(spec, placement)
+            val h = HudLayout.heightPx(spec, placement)
+            val centerX = (placement.centerX * cw).coerceIn(w / 2f, maxOf(w / 2f, cw - w / 2f))
+            val centerY = (placement.centerY * ch).coerceIn(h / 2f, maxOf(h / 2f, ch - h / 2f))
+            val lp = button.layoutParams as? FrameLayout.LayoutParams ?: continue
+            val left = safeLeft + kotlin.math.round(centerX - w / 2f).toInt()
+            val top = safeTop + kotlin.math.round(centerY - h / 2f).toInt()
+            if (lp.width != w || lp.height != h || lp.leftMargin != left || lp.topMargin != top ||
+                lp.gravity != (Gravity.TOP or Gravity.START)
+            ) {
+                lp.width = w
+                lp.height = h
+                lp.gravity = Gravity.TOP or Gravity.START
+                lp.leftMargin = left
+                lp.topMargin = top
+                lp.rightMargin = 0
+                lp.bottomMargin = 0
+                button.layoutParams = lp
+            }
+            button.textSize = spec.textSp * placement.scale
+            if (spec.key == "pause" || spec.key == "settings") button.alpha = placement.opacity
+        }
+    }
+
+    private fun addControl(button: Button) {
+        val spec = HudLayout.spec(controls.entries.first { it.value === button }.key)
+        root.addView(
+            button,
+            FrameLayout.LayoutParams(Ui.dp(spec.widthDp), Ui.dp(spec.heightDp), Gravity.TOP or Gravity.START)
+        )
     }
 
     private fun buildControls() {
-        val dark = 0xCC101820.toInt()
         // Pause (top-left) and Settings (top-right), as in the screenshot.
-        val pause = circle("pause", "❚❚", 52, dark, 16f).apply { setOnClickListener { showPause() } }
-        add(pause, 52, Gravity.TOP or Gravity.START, l = 12, t = 12)
-        val settings = circle("settings", "⚙", 52, dark, 22f).apply { setOnClickListener { showMatchSettings() } }
-        add(settings, 52, Gravity.TOP or Gravity.END, r = 12, t = 12)
+        addControl(controlButton("pause").apply { setOnClickListener { showPause() } })
+        addControl(controlButton("settings").apply { setOnClickListener { showMatchSettings() } })
 
-        // FIRE: large circular button, right side.
-        val fire = circle("fire", "FIRE", 104, 0xCCB02020.toInt(), 18f).apply {
+        // FIRE: large circular button, right side. Hold for auto-fire where the weapon allows it.
+        addControl(controlButton("fire").apply {
             setOnTouchListener { _, e ->
                 if (!isEnabled || sprinting) return@setOnTouchListener true
                 when (e.actionMasked) {
@@ -95,11 +156,10 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
                 }
                 true
             }
-        }
-        add(fire, 104, Gravity.BOTTOM or Gravity.END, r = 18, b = 92)
+        })
 
-        // Run: hold to sprint (bottom-right, as in the screenshot). Disables Fire/ADS.
-        val run = circle("run", "RUN", 68, dark, 13f).apply {
+        // Run: hold to sprint. Disables Fire/ADS while held.
+        addControl(controlButton("run").apply {
             setOnTouchListener { _, e ->
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> if (isEnabled) setSprinting(true)
@@ -107,11 +167,10 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
                 }
                 true
             }
-        }
-        add(run, 68, Gravity.BOTTOM or Gravity.END, r = 18, b = 14)
+        })
 
-        // ADS: hold, left of Run/Fire. Local aim state until genuine 3D ADS (Milestone F).
-        val ads = circle("ads", "ADS", 68, dark, 13f).apply {
+        // ADS: hold to aim down sights.
+        addControl(controlButton("ads").apply {
             setOnTouchListener { _, e ->
                 when (e.actionMasked) {
                     MotionEvent.ACTION_DOWN -> if (isEnabled && !sprinting) setAds(true)
@@ -119,46 +178,30 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
                 }
                 true
             }
-        }
-        add(ads, 68, Gravity.BOTTOM or Gravity.END, r = 96, b = 14)
+        })
 
-        // Scope: above ADS, tap-toggle, optic weapons only. Live digital magnification of the
-        // camera scene (Milestone F); brackets/reticle share the same zoom transform.
-        val scope = circle("scope", "SCOPE", 58, dark, 10f).apply {
+        // Scope: tap-toggle, optic weapons only. Live digital magnification of the camera scene.
+        addControl(controlButton("scope").apply {
             setOnClickListener { setScope(!scopeOn) }
-        }
-        add(scope, 58, Gravity.BOTTOM or Gravity.END, r = 101, b = 90)
+        })
 
-        // Bottom-centre utility row: Reload | Grenade (2) | Medical (3).
-        val utility = LinearLayout(act).apply { orientation = LinearLayout.HORIZONTAL }
-        fun slot(key: String, label: String, onClick: () -> Unit): Button =
-            Button(act).apply {
-                text = label; textSize = 11f; setTextColor(0xFFFFFFFF.toInt()); isAllCaps = false
-                background = Ui.glass(dark, 10, 0x663DDC97); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
-                setPadding(Ui.dp(2), 0, Ui.dp(2), 0)
-                setOnClickListener { onClick() }
-                controls[key] = this
-            }
-        utility.addView(slot("reload", "RELOAD") { rt.reload() }, LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(56)))
-        utility.addView(slot("grenade", "GRENADE\n2") { if (rt.grenade()) weaponView.onGrenade() },
-            LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(56)).also { it.leftMargin = Ui.dp(8) })
-        utility.addView(slot("medical", "MEDICAL\n3") { if (rt.medical()) weaponView.onMedical() },
-            LinearLayout.LayoutParams(Ui.dp(64), Ui.dp(56)).also { it.leftMargin = Ui.dp(8) })
-        root.addView(utility, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).also { it.bottomMargin = Ui.dp(14) })
+        // Utility buttons are individually positionable in the HUD editor.
+        addControl(controlButton("reload").apply { setOnClickListener { rt.reload() } })
+        addControl(controlButton("grenade").apply {
+            setOnClickListener { if (rt.grenade()) weaponView.onGrenade() }
+        })
+        addControl(controlButton("medical").apply {
+            setOnClickListener { if (rt.medical()) weaponView.onMedical() }
+        })
 
-        // Weapon switch: tap the ammo panel (bottom-left), with a visible swap label.
-        val swap = Button(act).apply {
-            text = "⇄ SWITCH"; textSize = 11f; setTextColor(0xFFFFFFFF.toInt()); isAllCaps = false
-            background = Ui.glass(0x990A1420.toInt(), 10, 0x663DDC97); minWidth = 0; minimumWidth = 0; minHeight = 0; minimumHeight = 0
-            gravity = Gravity.END or Gravity.CENTER_VERTICAL
-            setPadding(0, 0, Ui.dp(8), 0)
+        // Weapon switch: tap switches, long-press inspects.
+        addControl(controlButton("swap").apply {
             setOnClickListener { rt.switchWeapon() }
             setOnLongClickListener { weaponView.onInspect(); rt.inspectSound(); true }
-            controls["swap"] = this
-        }
-        root.addView(swap, FrameLayout.LayoutParams(Ui.dp(196), Ui.dp(52), Gravity.BOTTOM or Gravity.START).also {
-            it.leftMargin = Ui.dp(12); it.bottomMargin = Ui.dp(14)
         })
+
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyHudLayout() }
+        root.post { applyHudLayout() }
     }
 
     private fun setSprinting(on: Boolean) {
@@ -230,7 +273,13 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
         }, w.fireIntervalMs + 10)
     }
 
-    private fun setCtl(key: String, enabled: Boolean) { controls[key]?.let { it.isEnabled = enabled; it.alpha = if (enabled) 1f else 0.4f } }
+    private fun setCtl(key: String, enabled: Boolean) {
+        controls[key]?.let {
+            it.isEnabled = enabled
+            val customOpacity = prefs.hudPlacement(key)?.opacity ?: 1f
+            it.alpha = customOpacity * if (enabled) 1f else 0.4f
+        }
+    }
 
     private fun refreshControls() {
         val v = rt.mirror.view ?: return

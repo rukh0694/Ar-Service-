@@ -35,7 +35,7 @@ Generated from `app/src/main/assets/feature_status.txt` (also shown in the app u
 | Not implemented | Engine | Custom C++/NDK code | OpenCV's own native library is used via Java. No custom C++. |
 | Implemented - automated tests pass | UI | Graphics profiles never change game rules | Milestone K profiles change preview resolution, analysis size, MSAA and effects only. |
 | Implemented - NOT verified on a real device | UI | Diagnostics: FPS, temperature, tracking, network, support report | Written; not run on a phone. |
-| Implemented - NOT verified on a real device | UI | Settings: name, profile, HUD size, text size, audio, vibration | Written; not run on a phone. |
+| Implemented - NOT verified on a real device | UI | Full HUD editor + settings (Milestone N) | Landscape editor drags every match button; per-button size/opacity; auto-save/reset. Written; not run on a phone. |
 | Partial | Network | Anti-cheat | Bounded rules only. The host cannot see camera feeds, so hits cannot be physically verified. |
 | Partial | Face | Identification mode choice (Marker default, Face optional) | Rules and host logic exist and are logic-tested, but the user-facing toggle, consent and enrollment screens are HIDDEN (Features.FACE_UI=false) until the project is ready for them. Matches use Marker identification. |
 | Partial | Face | Explicit per-player consent, required to start, withdrawable | Host-side rules are logic-tested. The screens that would ask for consent are hidden for now. |
@@ -53,7 +53,7 @@ Generated from `app/src/main/assets/feature_status.txt` (also shown in the app u
 | Not implemented | Face | MobileFaceNet as TFLite | SFace (a MobileFaceNet model) as ONNX through OpenCV is used instead: no new dependency, licensed, documented in docs/MODELS.md. |
 | Not implemented | Face | Per-person distance calibration | Not implemented. |
 | Implemented but not verified on a physical device | Display | Portrait outside matches, landscape during matches (B1) | Manifest sensorPortrait; MainActivity switches only for match screen, restores portrait on exit/results. Not seen on a phone yet. |
-| Implemented but not verified on a physical device | Display | Standard rear 1.0x camera, natural FOV (B1) | Camera2 enumeration, explicit 1.0x zoom, sensor-aspect streams, FIT_CENTER letterbox. Never run on a phone yet. |
+| Implemented but not verified on a physical device | Display | Complete-screen landscape 1.0x camera (Milestone N) | Standard rear lens, explicit 1.0x zoom, phone-aspect streams, FILL_CENTER full screen, no stretch/minimum crop. Never run on a phone yet. |
 | Implemented - NOT verified on a real device | Display | Landscape HUD and controls layout | Written for a wide screen; never seen on a phone. |
 | Not implemented | Weapons | Genuine 3D weapon models | Not implemented. No 3D renderer exists yet (the HUD is a 2D canvas). |
 | Not implemented | Weapons | Aim down sights (ADS) | Not implemented. |

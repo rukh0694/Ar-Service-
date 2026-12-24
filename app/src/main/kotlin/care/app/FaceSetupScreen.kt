@@ -59,7 +59,12 @@ class FaceCapture(private val act: MainActivity, private val targetId: Int, priv
     fun start() {
         running = true
         act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        camera = CameraController(act, act, preview, Profile.fromId(act.prefs.graphics)?.let { if (it == Profile.LOW) Profile.BALANCED else if (it == Profile.ULTRA || it == Profile.MAXIMUM) Profile.HIGH else it } ?: Profile.BALANCED, ::onImage) { hint = "Camera error: $it" }.also { it.start() }
+        camera = CameraController(
+            act, act, preview,
+            Profile.fromId(act.prefs.graphics)?.let { if (it == Profile.LOW) Profile.BALANCED else if (it == Profile.ULTRA || it == Profile.MAXIMUM) Profile.HIGH else it } ?: Profile.BALANCED,
+            onImage = ::onImage,
+            onError = { hint = "Camera error: $it" }
+        ).also { it.start() }
         handler.post(ui)
     }
 
@@ -271,7 +276,11 @@ class BodyCapture(private val act: MainActivity, private val targetId: Int, priv
     fun start() {
         running = true
         act.window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        camera = CameraController(act, act, preview, Profile.BALANCED, ::onImage) { status.text = "Camera error: $it" }.also { it.start() }
+        camera = CameraController(
+            act, act, preview, Profile.BALANCED,
+            onImage = ::onImage,
+            onError = { status.text = "Camera error: $it" }
+        ).also { it.start() }
         handler.post(ui)
     }
 

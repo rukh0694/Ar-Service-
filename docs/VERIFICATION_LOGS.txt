@@ -117,3 +117,15 @@ Milestone M launch fix (24 Dec 2026):
   added for both names, version 2.3.1-m-fix (versionCode 17).
   Static checks: PASSED. Final APK manifest names verified against dex classes.
   Phone launch verification: NOT RUN yet.
+
+Milestone N verification (24 Dec 2026):
+  Core Kotlin compile: PASSED (warnings only).
+  App Kotlin compile against Android 34 + real dependencies: PASSED (warnings only).
+  Non-network JUnit tests: 102/102 PASSED, including updated PreviewTransform
+  complete-screen FILL_CENTER tests. Loopback network tests excluded locally
+  due to sandbox loopback interception; they must run in GitHub Actions.
+  Static checks: PASSED (portrait menus, fully qualified startup classes, no
+  location permission, FILL_CENTER match preview, camera zoom 1.0, HUD editor
+  controls/size/opacity/reset present, removed controls absent, version 2.4.0-n).
+  Physical-device verification: NOT RUN yet. Editor touch feel and complete-
+  screen 1x field of view require Ajmal's Realme C61/vivo Y03 results.

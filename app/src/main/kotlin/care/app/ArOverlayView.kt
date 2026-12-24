@@ -113,7 +113,7 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
 
     // --- tracked players -------------------------------------------------------------
 
-    // B1: one FIT_CENTER (letterbox) transform shared with the preview. Nothing cropped, nothing stretched.
+    // Milestone N: one FILL_CENTER transform shared with the full-screen preview. No stretch; minimum edge crop only.
     private fun transform(W: Int, H: Int) = PreviewTransform.of(rt.uw, rt.uh, W, H, scopeZoom.toDouble())
 
     private fun toScreen(u: Double, vv: Double, W: Int, H: Int): Pair<Float, Float> {
@@ -293,7 +293,7 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
     }
 
     private fun drawCrosshair(c: Canvas, v: MatchView, me: PlayerView?, views: List<TrackView>, W: Int, H: Int) {
-        // Aim centre = centre of the drawn (letterboxed) camera image.
+        // Aim centre = centre of the complete-screen camera image.
         val t = if (rt.uw > 0) transform(W, H) else null
         val cx = t?.centreX() ?: (W / 2f); val cy = t?.centreY() ?: (H / 2f)
         var col = 0xCCFFFFFF.toInt()

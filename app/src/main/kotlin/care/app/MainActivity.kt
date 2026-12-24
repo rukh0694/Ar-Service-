@@ -13,6 +13,9 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 
 /**
  * Single-activity router. Screens are plain Kotlin view builders (see MenuScreens / LobbyScreens / ResultsScreen).
@@ -61,14 +64,26 @@ class MainActivity : AppCompatActivity() {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
         }
         setCutoutMode(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowInsetsControllerCompat(window, window.decorView).show(WindowInsetsCompat.Type.systemBars())
     }
 
-    /** Landscape only during a match, both landscape directions. */
+    /**
+     * Landscape during a match and in the HUD editor, both directions.
+     * Milestone N: hide system bars and draw into the cutout area so the 1.0x
+     * camera fills the complete phone screen instead of a smaller rectangle.
+     * Swipe from an edge temporarily reveals the bars.
+     */
     fun applyMatchLandscape() {
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         }
         setCutoutMode(WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     private fun setCutoutMode(mode: Int) {
@@ -93,12 +108,13 @@ class MainActivity : AppCompatActivity() {
         view.requestApplyInsets()
     }
 
-    private fun stopGameIfAny() { game?.stop(); game = null }
+    fun stopGameIfAny() { game?.stop(); game = null }
 
     private fun onBack() {
         when (screen) {
             "menu" -> finish()
             "game" -> game?.confirmExit()
+            "hudeditor" -> showSettings()
             "lobby", "results" -> confirmLeave()
             "join", "create" -> showPlay()
             "facecapture" -> stopFaceCapture()
@@ -186,7 +202,6 @@ class MainActivity : AppCompatActivity() {
             game = g
             // Landscape begins only when the match screen opens (Start Match).
             applyMatchLandscape()
-            applySafeInsets(g.root)
             setContentView(g.root)
             g.start()
         }
