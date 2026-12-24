@@ -1,0 +1,89 @@
+# CARE HANDOFF (Milestone M maximum-graphics package, 23 Dec 2026)
+
+## 1. What CARE is
+Offline local-multiplayer physical AR Android combat game. Real environment via rear
+camera; players physically move in a safe area; each phone processes its own
+camera/identity/HUD/audio; the host phone coordinates match state and is a normal
+player with no advantage. Modes: Free For All and Squad (Blue Team vs Red Team only).
+No camera video between players. No internet/cloud/accounts needed for matches.
+
+## 2. Authoritative requirements
+Ultimate Master Development Manual V4.0 Muse AI Edition controls gameplay/technical
+requirements; Ajmal's gameplay screenshot controls HUD appearance; his latest
+instructions override conflicts. Portrait outside matches, landscape only in matches.
+Marker Mode + optional marker-free Face Identity (real face recognition + Person
+Re-ID + tracking, UNKNOWN when unsure, consent required, no extra physical markers/
+QR/stickers/wearables, bystanders never identified). Genuine 3D first-person weapons,
+real ADS, live scope, recoil, weapon-specific sounds. Run = hold to sprint, ADS and
+firing disabled while sprinting. Grenades start 2, Medical Kits start 3. Removed
+systems/controls stay removed. Honest status labels; never claim unmeasured results;
+never weaken verification checks; handover ZIP after every milestone.
+
+## 3. Completed milestones
+- A Audit/architecture. B1 Portrait/landscape + standard rear 1.0x camera + letterbox.
+- C Screenshot-matched HUD/controls. D Face Identity + body Re-ID + unified tracking.
+- E OpenGL ES genuine 3D weapons + state animation.
+- F ADS alignment, live 3x digital scope, recoil/bloom, synthesized weapon sounds.
+- G Host-validated Run/stamina, grenade, medical, snapshot sync.
+- H Multiplayer hardening: rate limits, disconnect/reconnect, fairness, capacity sim.
+- I Measured adaptive quality (p50/p95/FPS/thermal, levels 0-3).
+- J This final package: docs audit, master test plan, known limitations.
+
+## 4. Not yet verified (do not claim)
+GitHub APK build green, install/launch, camera, marker accuracy, face/Re-ID accuracy,
+HUD/weapon visuals, scope alignment, sounds, grenade/medical feel, Wi-Fi/hotspot,
+reconnect, FPS/heat/battery, 24-player capacity — all await Ajmal's phone results
+(docs/PHONE_TEST_PLAN_MASTER.md). See docs/KNOWN_LIMITATIONS.md.
+
+## 5. Key files
+Orientation: AndroidManifest.xml, MainActivity.kt. Camera: CameraCaps.kt,
+CameraController.kt, PreviewTransform.kt. HUD: GameScreen.kt, ArOverlayView.kt.
+3D weapons: WeaponView.kt, game-core WeaponModels.kt. Audio: WeaponAudio.kt,
+assets/sounds/, tools/generate_sounds.py. Face/Re-ID: FaceEngine.kt, FaceService.kt,
+FaceSetupScreen.kt, PersonDetector.kt, game-core face/. Combat/host: HostEngine.kt,
+Models.kt, Weapons.kt. Networking: game-core net/Links.kt, MatchSession.kt.
+Performance: Diagnostics.kt, game-core Perf.kt. Docs: docs/.
+
+## 6. Tests
+99 non-network unit tests pass locally (see VERIFICATION_LOGS.txt). Loopback network
+tests are excluded locally due to sandbox socket interception and must run in CI.
+Static workflow checks pass locally. No physical-device results exist yet.
+
+## 7. How to build (phone-only, Ajmal's path)
+1. Replace `.github/workflows/build-apk.yml` in the repo with the supplied workflow
+   (uploading a ZIP does NOT replace it).
+2. Delete older CARE ZIPs from repo root; upload only `CARE-Android-Source-M.zip`.
+3. Actions > Build CARE APK > Run. Step must say "Milestone M maximum graphics";
+   "Fetch face models" must succeed (models are hash-verified, not in the ZIP).
+4. Download APK artifact, install on Realme C61 + vivo Y03.
+Local build: JDK 17 + Android SDK 34, `./gradlew :game-core:test :app:assembleDebug`.
+
+## 8. Next work after phone results
+Fix failures by exact step/screenshot; calibrate face/Re-ID thresholds; tune adaptive
+quality per phone from diagnostics; adjust combat rule values per Ajmal; consider
+learned person/Re-ID model if HOG/classical descriptor is weak; gradual capacity
+testing 2 -> 4 -> more phones toward the 24 target.
+
+
+## Milestone K update (23 Dec 2026)
+Ajmal asked for very high graphics/resolution like Light Wars: AR. K adds original
+high-detail visuals only (no copied assets): High default, selectable Ultra, separate
+preview/analysis resolution, detailed weapons/hands/materials/lighting/effects/MSAA,
+and glass HUD/menu polish. Gameplay rules are unchanged. Test with
+docs/PHONE_TEST_PLAN_K.md on Realme C61 and vivo Y03 before claiming visual/FPS success.
+
+## Milestone L update (23 Dec 2026)
+Ajmal asked for all gun animations, different gun sounds, recoil and graphics at
+Light Wars: AR level. L adds original articulated animation, per-weapon recoil
+springs, phased reloads, draw/inspect/ADS/sprint/utility animation, sights/lasers,
+richer effects/damage numbers and layered distinct sounds for every weapon/action.
+No commercial assets copied. Test with docs/PHONE_TEST_PLAN_L.md.
+
+## Milestone M update (23 Dec 2026)
+Ajmal directed maximum graphics like a roughly 400 MB game and said lag/device
+limits are not the priority. M makes MAX the default profile, removes adaptive
+graphics/analysis downgrade in MAX, adds original generated 4K PBR-style
+textures, expands weapons to 317-341 3D parts each, and upgrades lighting/effects.
+The generated PNGs are not in the small source ZIP; the workflow runs
+tools/generate_graphics_assets.py before building so the APK contains them.
+Test with docs/PHONE_TEST_PLAN_M.md. Phone verification is still pending.

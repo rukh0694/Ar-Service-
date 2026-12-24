@@ -1,0 +1,119 @@
+CARE verification logs — Milestone B1 (21 Dec 2026)
+
+Static checks: PASSED
+  portrait-manifest OK; landscape-switch OK; portrait-restore OK;
+  no-location OK; removed-controls-absent OK (removed systems/controls absent from app+game-core code)
+
+game-core compile (kotlinc 1.9.24, JDK 17): PASSED (warnings only)
+JUnit (game-core, 84 tests): 79 PASSED, 5 FAILED
+  All 5 failures: NetLoopbackTest socket tests in this sandbox.
+  Evidence: raw Java loopback socket received wrong bytes and timed out;
+  Gradle daemon communication fails identically. Loopback is intercepted here.
+  Networking code unchanged in B1. Re-run required in GitHub Actions.
+  New PreviewTransformTest: 4/4 passed.
+
+app compile (kotlinc 1.9.24 against android-34 android.jar + CameraX 1.3.4,
+  AppCompat 1.7.0, Core 1.13.1, OpenCV 4.9.0 classes): PASSED (warnings only)
+
+Gradle build / APK in this sandbox: NOT COMPLETED
+  Gradle 8.7 daemon cannot communicate over loopback in this environment
+  ("Could not receive a message from the daemon"), same root cause as above.
+  APK must be produced by the GitHub Actions workflow (build-apk.yml), which
+  also downloads/verifies face models and runs :game-core:test.
+  No APK is claimed from this environment.
+
+GitHub Actions run: NOT RUN from here (no repo access in this environment).
+Physical-device verification: NOT RUN. Awaiting Ajmal, Realme C61 + vivo Y03,
+  docs/PHONE_TEST_PLAN_B1.md.
+
+B1 workflow fix (21 Dec 2026, after GitHub run failure):
+  Root cause: the repository's OLD workflow (v1.2) ran, not the B1 workflow
+  inside the ZIP. GitHub only executes .github/workflows/build-apk.yml committed
+  at the repository root; uploading a ZIP does not replace it. The old checks
+  demanded a whole-app landscape lock and scanned all files for the removed
+  system, so correct B1 portrait code + three documentation mentions failed.
+  Fixes: removed-system references deleted from docs/HANDOFF.md,
+  docs/HUD_LAYOUT_PROPOSAL.md, docs/VERIFICATION_LOGS.txt (project-wide scan now
+  clean); workflow checks strengthened (manifest portrait, no landscape lock,
+  landscape switch + portrait restore calls present, removed-system scan over
+  the whole project, no location permission); ZIP selection prefers
+  CARE-Android-Source-B1-Fixed.zip so an old ZIP cannot be picked first.
+  Re-ran the exact workflow static-check script locally: Static checks passed.
+  Version bumped to 1.3.1-b1-fix (versionCode 5) to identify the corrected APK.
+  GitHub re-run: NOT RUN from here; requires replacing the workflow file in the
+  repo root (see delivery instructions) and deleting older CARE ZIPs there.
+
+Milestone C (22 Dec 2026):
+  Screenshot-matched HUD implemented in GameScreen/ArOverlayView.
+  app compile with kotlinc 1.9.24 against android-34 + real dependencies: PASSED (warnings only).
+  Static workflow checks and unit tests: see build logs in handover package.
+  GitHub run / APK / physical-device verification: NOT RUN yet. B1 checks remain
+  required in the same build (docs/PHONE_TEST_PLAN_C.md).
+
+Milestone D (22 Dec 2026):
+  Face Identity enabled; HOG person detector; body Re-ID; unified tracker.
+  New PersonReIdTest: 6/6 passed. Core and app compile: passed (warnings only).
+  Full unit suite + static checks: see handover logs.
+  GitHub run / APK / physical-device accuracy: NOT RUN yet. Thresholds uncalibrated.
+
+Milestone E (22 Dec 2026):
+  OpenGL ES 3D weapon renderer + original models + state animation.
+  Core and app compile: passed. Unit tests + static checks: see handover logs.
+  GitHub/APK/phone visual verification: NOT RUN yet.
+
+Milestone F (22 Dec 2026):
+  ADS alignment, live 3x digital scope, recoil/bloom, synthesized sounds.
+  Core/app compile passed. Tests + static checks: see handover logs.
+  GitHub/APK/phone verification: NOT RUN yet.
+
+Milestone G (22 Dec 2026):
+  Host-validated Run/grenade/medical with snapshot sync. CombatGTest 4/4.
+  Core/app compile passed. Full tests + static checks: see handover logs.
+  GitHub/APK/phone verification: NOT RUN yet.
+
+Milestone H (22 Dec 2026):
+  Rate limits, disconnect/reconnect cleanup, backoff, fairness.
+  MultiplayerHTest 4/4 simulation tests; 24-player snapshot 1605 bytes.
+  Core/app compile passed. GitHub/APK/real-network verification NOT RUN.
+
+Milestone I (22 Dec 2026):
+  Perf instrumentation + adaptive quality. PerfITest 3/3.
+  Core/app compile passed. GitHub/APK/phone measurements NOT RUN yet.
+
+Milestone J (22 Dec 2026):
+  Final package + docs audit. Full local verification: see handover logs.
+  GitHub/APK/phone verification: NOT RUN yet; not claimed.
+
+Milestone K (23 Dec 2026):
+  High-graphics upgrade: Ultra profile, separate preview/analysis resolution,
+  high-detail weapon models with hands/materials, shader lighting, muzzle flash,
+  tracer, ejected brass, MSAA fallback, HUD/menu glass polish.
+  Core compile: PASSED (warnings only). App compile: PASSED (warnings only).
+  Unit tests: 99/99 non-network tests PASSED locally. Loopback tests remain for CI.
+  Static workflow checks: see handover log.
+  GitHub run / APK / physical-phone visual, FPS, heat and battery: NOT RUN yet.
+
+Milestone L (23 Dec 2026):
+  Articulated per-weapon animation/recoil, phased reloads, draw/inspect/ADS/sprint
+  animation, laser/tracer/smoke/sparks/damage numbers, layered distinct sounds.
+  Core compile: PASSED. App compile: PASSED. Unit tests: 102/102 non-network PASSED.
+  Static workflow checks: see handover log.
+  GitHub/APK/phone animation, sound quality, FPS and heat: NOT RUN yet.
+
+Milestone M (23 Dec 2026):
+  Maximum graphics: MAX profile default, no adaptive downgrade in MAX, original
+  generated 4K weapon/material/environment/effects/menu textures, Carbon/Desert
+  skins, 317-341 part weapons, bevelled/smooth geometry, PBR-style shader.
+  Core compile: PASSED. App compile: PASSED. Unit tests: 102/102 non-network PASSED.
+  Static workflow checks: PASSED. Startup linkage audit: 0 missing classes/methods/fields.
+  GitHub/phone visual, FPS, heat, battery and memory: NOT RUN yet.
+
+Milestone M launch fix (24 Dec 2026):
+  Ajmal's video showed the green CARE icon splash then return to home screen.
+  Root cause: manually packaged manifest used relative ".CareApp"/".MainActivity";
+  with package care.ar.game Android resolved them to non-existent
+  care.ar.game.CareApp/MainActivity instead of care.app.CareApp/MainActivity.
+  Fix: fully qualified class names in source manifest, workflow static checks
+  added for both names, version 2.3.1-m-fix (versionCode 17).
+  Static checks: PASSED. Final APK manifest names verified against dex classes.
+  Phone launch verification: NOT RUN yet.

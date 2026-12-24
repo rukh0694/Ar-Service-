@@ -1,0 +1,52 @@
+# status|area|feature|note
+# status: TESTED = implemented, automated JVM tests pass | DEVICE = implemented, NOT verified on a real phone | PARTIAL | NONE
+TESTED|Game|Free For All and Squad modes (Blue vs Red)|Host assigns players to teams in the lobby; asymmetric splits work.
+TESTED|Game|Weapons are data-driven with distance damage falloff|assets/weapons.cfg; values are fictional game balance.
+TESTED|Game|Combat lifecycle with automatic host validation|Ammo, cooldown, range, team, sequence, age and duplicate checks. No manual approval.
+TESTED|Game|Health, shield rule, one-time elimination, assists, scores, respawn, match end|Time limit, score limit, last-standing rules.
+TESTED|Game|Host plays as a normal player (either team, can be eliminated)|Same validation path as remote players.
+TESTED|Network|Compact versioned text protocol over TCP, bounded line size|Garbage and oversized input are ignored (test).
+TESTED|Network|Host + 2 clients converge over real sockets (loopback)|Damage, elimination, score, duplicate suppression, host-left handling.
+DEVICE|Network|Real Wi-Fi / hotspot play between phones|Loopback only was tested. Some Wi-Fi routers block device-to-device traffic (AP isolation).
+DEVICE|Network|UDP broadcast match discovery|Loopback tested. Manual host IP entry is the fallback.
+TESTED|Network|Auto-reconnect and slot re-attach within 60 s|Engine re-attach tested; real-network reconnect not verified.
+NONE|Network|UDP transport for frequent state|Not needed: positions are never streamed. TCP only (deliberate).
+NONE|Network|Host migration|Host leaving ends the match safely (as allowed by the spec for release 1).
+DEVICE|Network|24-player capacity|Engine and snapshot size verified for 24 players. Real-network load test NOT done.
+DEVICE|Network|200 m phone-only range|Not verified. Depends on phones, walls and interference.
+TESTED|Vision|24 ArUco markers (DICT_4X4_50) generated and decoded|Decoded 24/24 with OpenCV on synthetic images.
+DEVICE|Vision|CameraX + OpenCV marker detection on a phone|Code written; never run on a phone.
+TESTED|Vision|Distance estimate with uncertainty, smoothing, jump rejection|Math tested. Accuracy on real phones NOT measured; focal length is an uncalibrated estimate.
+TESTED|Vision|High/Medium/Low/Lost confidence, stale-track expiry, duplicate IDs ignored|Thresholds are unmeasured defaults.
+TESTED|Vision|Gyro-assisted label prediction|Projection math tested. Real sensor behaviour not verified.
+DEVICE|Vision|Detection range per phone|Must be measured on Realme C61 and vivo Y03.
+DEVICE|UI|Camera permission flow, live preview, camera released on exit|Written to the CameraX lifecycle; not run on a phone.
+DEVICE|Perf|30 FPS target on low-end phones|Engineering goal, not measured. Performance guard halves analysis under load.
+PARTIAL|Engine|Custom AR engine|Camera + sensors + marker tracking + gyro prediction + anchors-by-direction only.
+NONE|Engine|Visual-inertial odometry and SLAM|Major engineering project, not implemented.
+NONE|Engine|Plane/depth/light estimation and hit testing|Not implemented.
+NONE|Engine|Custom C++/NDK code|OpenCV's own native library is used via Java. No custom C++.
+TESTED|UI|Graphics profiles never change game rules|Milestone M profiles change preview resolution, analysis size, MSAA, textures and effects only; MAX is default and has no adaptive graphics downgrade.
+DEVICE|UI|Diagnostics: FPS, temperature, tracking, network, support report|Written; not run on a phone.
+DEVICE|UI|Settings: name, profile, HUD size, text size, audio, vibration|Written; not run on a phone.
+PARTIAL|Network|Anti-cheat|Bounded rules only. The host cannot see camera feeds, so hits cannot be physically verified.
+DEVICE|Face|Embedding similarity matching with thresholds (never guesses)|Decision logic (unknown / below-threshold / ambiguous / duplicate) passes LOGIC tests on synthetic numbers. That is NOT evidence of real recognition accuracy.
+DEVICE|Face|Identity tracking with votes: HIGH / MEDIUM / LOW / UNKNOWN / LOST|Voting and duplicate-rejection logic passes logic tests on synthetic numbers; real behaviour unmeasured.
+TESTED|Face|Deletion rules and retention policy (logic)|Withdraw consent, delete one/all, leave match, match end, stale purge at startup. Deterministic logic, no models needed.
+TESTED|Face|Recognised face maps to the same player ID used by markers|Same targeting and host-validated hit path (deterministic logic).
+DEVICE|Face|Face detection (YuNet) and embedding (SFace/MobileFaceNet) on a phone|Code compiled against the OpenCV 4.9.0 Java API. The models were never executed here. Accuracy and range are NOT measured.
+DEVICE|Face|Camera frame conversion, enrollment camera screen, in-game face labels|Written; never run on a phone.
+DEVICE|Face|Keystore AES-GCM encrypted template storage|Written; never run on a phone. Falls back to memory-only, never plaintext.
+DEVICE|Face|Face recognition range, accuracy, FPS and battery use|NOT measured. Do not assume any figure.
+PARTIAL|Face|Anti-spoofing|Basic motion/geometry check plus head-turn enrollment. It cannot guarantee liveness and can be fooled (e.g. a video).
+DEVICE|Identification|Face Identity + Person Re-ID (Milestone D)|YuNet/SFace face recognition with consent and encrypted templates, HOG person detection, body-view appearance Re-ID (front/back/left/right/walking), unified tracking with HIGH/MEDIUM/LOW/LOST/UNKNOWN. Thresholds uncalibrated; not yet verified on a phone. Marker Mode remains default.
+NONE|Face|MobileFaceNet as TFLite|SFace (a MobileFaceNet model) as ONNX through OpenCV is used instead: no new dependency, licensed, documented in docs/MODELS.md.
+NONE|Face|Per-person distance calibration|Not implemented.
+DEVICE|Display|Portrait outside matches, landscape during matches (B1)|Manifest declares sensorPortrait; MainActivity switches to sensor-landscape only for the match screen and restores portrait on exit/results. Not yet verified on a phone.
+DEVICE|Display|Standard rear 1.0x camera, natural field of view (B1)|Camera2 enumeration selects the standard rear lens, zoom is set to 1.0x, preview/analysis preserve sensor aspect and FIT_CENTER letterbox shares one PreviewTransform with overlays. Not yet verified on a phone.
+DEVICE|Display|Screenshot-matched HUD (Milestone C)|Blue/Red score panels, match/timer, roster, kill feed, name/HP plates with corner brackets, HP/ammo panels, utility slots, FIRE/Run/ADS/Reload/Switch/Pause/Settings controls. Scope/Grenade/Medical are active (Milestones F/G). Not yet verified on a phone.
+DEVICE|Display|Camera2 enumeration in Device Check (B1)|Lists every camera (facing, logical/physical, focal, HFOV, sensor, orientation, zoom range, sizes) and the selected standard rear camera. Not yet verified on a phone.
+DEVICE|Weapons|Genuine 3D first-person weapons (Milestone E)|Milestone M OpenGL ES renderer: maximum-detail original models (317-341 parts each) with bevelled geometry, smooth cylinders/spheres, gloved hands/sleeves, original 4K albedo/normal/roughness/metalness/AO textures, environment reflections, PBR-style lighting, textured muzzle/smoke/spark effects, MSAA when supported, articulated animation/recoil, ADS alignment, live 3x digital scope and synthesized sounds. Phone visual/FPS verification pending.
+DEVICE|Combat|Run/Grenade/Medical (Milestone G)|Host-validated sprint with stamina, grenades start 2 (70 dmg, 25 m, 1.2 s fuse, 3 s cooldown), medical kits start 3 (+50 HP over 3 s, interrupted by firing/damage). Counts sync in snapshots. Not yet verified on a phone.
+DEVICE|Multiplayer|Hardening (Milestone H)|Per-player event rate limit, disconnect cleanup (sprint/heal off, grenades cancelled, not hittable), token reconnect restores slot/state, bounded reconnect backoff, 24-player simulation + 1.6 KB snapshot measured. Real 24-phone/Wi-Fi testing NOT done.
+DEVICE|Performance|Adaptive quality (Milestone I)|Measured analysis p50/p95, render FPS, thermal state; quality levels 0-3 adjust vision stride/person-detection rate with hysteresis. Diagnostics overlay + support report show numbers. Per-phone tuning needs Ajmal measurements.
