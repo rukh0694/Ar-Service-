@@ -6,8 +6,8 @@ during a match.
 
 ## Current milestone: Q (v2.7.0-q)
 - **Solo Mode:** Home/Play SOLO entry, portrait setup with safety warning and difficulty,
-  landscape complete-screen 1x camera drone waves (Scout/Weaver/Striker/Bulwark, Aegis Prime
-  boss every 5 waves, 10 waves to victory), orientation-anchored original 3D-look drones,
+  landscape complete-screen 1x camera skybot waves (Scout/Weaver/Striker/Bulwark, Aegis Prime
+  boss every 5 waves, 10 waves to victory), orientation-anchored original 3D-look skybots,
   player HP/shield, AIM/FIRE/SCOPE/auto-reload/gear/medical/switch, hit markers, damage
   numbers, tracers, recoil, score/XP/C-Coins, Patch/Shield/Rapid/Overcharge powerups,
   pause/game-over/victory results. On-device RTMO person detection pauses firing in Solo

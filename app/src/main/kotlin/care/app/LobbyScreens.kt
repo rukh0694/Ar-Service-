@@ -16,7 +16,7 @@ fun MainActivity.showPlay() {
     card.addView(Ui.tv(this, "How to connect", 15f, Ui.ACCENT, true))
     card.addView(Ui.note(this, "All players must be on the same Wi-Fi network, or join the hotspot of one phone. No internet is needed. Your address: ${if (ips.isEmpty()) "none yet - connect to Wi-Fi or enable hotspot" else ips.joinToString()}", Ui.TEXT))
     c.addView(card, Ui.lp(top = 8))
-    c.addView(Ui.btn(this, "SOLO\nDrone waves in your room • boss every 5 waves • 1 player", true, true) { showSoloSetup() }, Ui.lp(top = 12))
+    c.addView(Ui.btn(this, "SOLO\nSkybot waves in your room • boss every 5 waves • 1 player", true, true) { showSoloSetup() }, Ui.lp(top = 12))
     c.addView(Ui.btn(this, "FREE FOR ALL\nCreate squad room • everyone for themselves", true, true) { showCreatePreset(MatchMode.FFA) }, Ui.lp(top = 12))
     c.addView(Ui.btn(this, "TEAMS\nCreate squad room • Blue vs Red", true, true) { showCreatePreset(MatchMode.SQUAD) }, Ui.lp(top = 10))
     c.addView(Ui.btn(this, "JOIN SQUAD\nNearby squads appear automatically, or enter 4-letter code") { showJoin() }, Ui.lp(top = 10))

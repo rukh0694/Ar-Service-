@@ -1,8 +1,8 @@
 # Changelog
 
 ## 2.7.0-q - Milestone Q: Solo Mode (2026-12-25)
-- Solo drone waves: 4 drone types + boss every 5 waves, 10 waves, 3 difficulties.
-- Orientation-anchored drones in complete-screen 1x landscape camera; AIM/FIRE/SCOPE,
+- Solo skybot waves: 4 skybot types + boss every 5 waves, 10 waves, 3 difficulties.
+- Orientation-anchored skybots in complete-screen 1x landscape camera; AIM/FIRE/SCOPE,
   auto-reload, gear (grenade splash/flash stun/smoke delay), medical, switch, HUD editor layout.
 - HP/shield, score, accuracy, XP/C-Coins rewards, powerups, pause/results.
 - RTMO person-detected firing pause in Solo (no facial recognition). Protocol unchanged.

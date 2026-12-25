@@ -126,4 +126,4 @@ Protocol 3, version 2.6.0-p versionCode 20. Visual ID + temporary Marker Mode pr
 Phone verification pending; test docs/PHONE_TEST_PLAN_P.md.
 
 ## Milestone Q update (25 Dec 2026) - current
-Solo Mode added (original drones/names): Home/Play SOLO, portrait setup/safety/difficulty, landscape complete-screen 1x drone waves, boss every 5 waves, powerups, rewards, RTMO person-block. Version 2.7.0-q versionCode 21, protocol unchanged 3. FFA/Teams/Visual ID/Marker temporary/HUD editor preserved. Phone verification pending; docs/PHONE_TEST_PLAN_Q.md.
+Solo Mode added (original skybots/names): Home/Play SOLO, portrait setup/safety/difficulty, landscape complete-screen 1x skybot waves, boss every 5 waves, powerups, rewards, RTMO person-block. Version 2.7.0-q versionCode 21, protocol unchanged 3. FFA/Teams/Visual ID/Marker temporary/HUD editor preserved. Phone verification pending; docs/PHONE_TEST_PLAN_Q.md.

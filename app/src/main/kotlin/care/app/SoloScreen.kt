@@ -17,12 +17,12 @@ import androidx.camera.view.PreviewView
 import care.core.*
 import kotlin.math.*
 
-/** Milestone Q Solo setup (portrait) + drone-wave AR match (landscape, complete screen 1x). Original CARE drones/presentation. */
+/** Milestone Q Solo setup (portrait) + skybot-wave AR match (landscape, complete screen 1x). Original CARE skybots/presentation. */
 fun MainActivity.showSoloSetup() {
-    val (root, c) = Ui.page(this, "Solo", "Drone waves in your room • 1 player • offline", prefs.largeText) { showPlay() }
+    val (root, c) = Ui.page(this, "Solo", "Skybot waves in your room • 1 player • offline", prefs.largeText) { showPlay() }
     val card = Ui.card(this)
-    card.addView(Ui.tv(this, "SOLO — Drone Waves", 20f, Ui.ACCENT, true))
-    card.addView(Ui.note(this, "Turn your body and phone to aim. Drones fly around your real room through the camera. Boss every 5 waves, 10 waves to victory. Use AIM, FIRE, SCOPE, GEAR and MEDICAL. Powerups drop from drones: Patch, Shield, Rapid, Overcharge.", Ui.TEXT))
+    card.addView(Ui.tv(this, "SOLO — Skybot Waves", 20f, Ui.ACCENT, true))
+    card.addView(Ui.note(this, "Turn your body and phone to aim. Skybots fly around your real room through the camera. Boss every 5 waves, 10 waves to victory. Use AIM, FIRE, SCOPE, GEAR and MEDICAL. Powerups drop from skybots: Patch, Shield, Rapid, Overcharge.", Ui.TEXT))
     card.addView(Ui.note(this, "Equipped: ${WeaponCatalog.get(prefs.weapon).name} • ${AttachmentCatalog.get(prefs.attachment("Optic")).name} • Gear: ${prefs.gearChoice.uppercase()}", Ui.ACCENT))
     c.addView(card, Ui.lp(top = 8))
     val safe = Ui.card(this)
@@ -204,9 +204,9 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
         val hit = engine.shoot(now, heading(), elevation(), w, scopeZoom)
         if (hit != null) {
             hitFlashUntil = SystemClock.elapsedRealtime() + 250; audio?.hit()
-            val p = overlay.project(hit.drone)
+            val p = overlay.project(hit.skybot)
             if (p != null) damageNumbers += Triple(p.first, p.second, hit.damage to SystemClock.elapsedRealtime())
-            if (hit.killed) { audio?.elim(); banner("${hit.drone.kind.label} down" + (hit.powerup?.let { " • ${it.label}" } ?: "")) }
+            if (hit.killed) { audio?.elim(); banner("${hit.skybot.kind.label} down" + (hit.powerup?.let { " • ${it.label}" } ?: "")) }
         }
         if (ammo[slot] <= 0) reload() // auto-reload on empty, like the reference system
         refreshControls(); return true
@@ -236,7 +236,7 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
             audio?.grenadeBoom()
             if (kind == "flash") flashUntil = SystemClock.elapsedRealtime() + PlayerRules.FLASH_WHITEOUT_MS
             if (kind == "smoke") smokeUntil = SystemClock.elapsedRealtime() + PlayerRules.SMOKE_CLOUD_MS
-            banner("${kind.uppercase()} • $affected drone(s) affected")
+            banner("${kind.uppercase()} • $affected skybot(s) affected")
         }, 900)
         refreshControls()
     }
@@ -344,10 +344,10 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
     @Volatile var adsHeld = false
     @Volatile var scopeZoom = 1f
 
-    /** Project drone direction to screen fractions, or null if behind/outside. FOV approx from complete-screen camera. */
-    fun project(drone: Drone): Pair<Float, Float>? {
+    /** Project skybot direction to screen fractions, or null if behind/outside. FOV approx from complete-screen camera. */
+    fun project(skybot: Skybot): Pair<Float, Float>? {
         val o = s.orientation() ?: return null
-        val world = Orientation.fromHeadingElevation(drone.heading, drone.elevation)
+        val world = Orientation.fromHeadingElevation(skybot.heading, skybot.elevation)
         val p = o.project(world) ?: return null
         val tanH = tan(Math.toRadians(38.0)) / scopeZoom // ~76° horizontal half-angle budget
         val tanV = tan(Math.toRadians(24.0)) / scopeZoom
@@ -364,10 +364,10 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
     override fun onDraw(c: Canvas) {
         val W = width.toFloat(); val H = height.toFloat(); val now = SystemClock.elapsedRealtime()
         val e = s.engine
-        // drones far-to-near
-        for (drone in e.drones.filter { it.alive }.sortedByDescending { it.distM }) {
-            val p = project(drone) ?: continue
-            drawDrone(c, drone, p.first * W, p.second * H, now)
+        // skybots far-to-near
+        for (skybot in e.skybots.filter { it.alive }.sortedByDescending { it.distM }) {
+            val p = project(skybot) ?: continue
+            drawSkybot(c, skybot, p.first * W, p.second * H, now)
         }
         // tracers
         if (now < s.fireFlashUntil + 120) {
@@ -408,8 +408,8 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
             c.drawRect(0f, 0f, 26 * d, H, fill); c.drawRect(W - 26 * d, 0f, W, H, fill)
         }
         // top HUD
-        val remain = e.drones.count { it.alive } + e.remainingToSpawn()
-        label(c, "SOLO  WAVE ${max(1, e.wave)}/${e.totalWaves}  •  drones $remain  •  score ${e.score}", W / 2, 34 * d, Ui.ACCENT, 16f, true)
+        val remain = e.skybots.count { it.alive } + e.remainingToSpawn()
+        label(c, "SOLO  WAVE ${max(1, e.wave)}/${e.totalWaves}  •  skybots $remain  •  score ${e.score}", W / 2, 34 * d, Ui.ACCENT, 16f, true)
         label(c, "HP ${e.hp}/500" + (if (e.shield > 0) "  SHIELD ${e.shield}" else "") + "  •  ${s.weapon().name}  ${s.ammoNow()}/${s.weapon().magazine}" + (if (s.reloading(System.currentTimeMillis())) "  RELOADING" else ""), 16 * d, H - 118 * d, if (e.hp < 150) Ui.RED else Ui.TEXT, 15f)
         val power = when {
             System.currentTimeMillis() < e.overchargeUntil -> "OVERCHARGE x2"
@@ -422,11 +422,11 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
         if (s.personDetected) label(c, "⚠ PERSON DETECTED — FIRING PAUSED", W / 2, H * 0.22f, Ui.RED, 20f, true)
         if (now < s.bannerUntil && s.banner.isNotEmpty()) label(c, s.banner, W / 2, H * 0.8f, Ui.TEXT, 16f, true)
         // off-screen direction arrows
-        for (drone in e.drones.filter { it.alive }) {
-            if (project(drone) != null) continue
-            var dh = Orientation.normDeg(drone.heading - s.heading() + 180) - 180
+        for (skybot in e.skybots.filter { it.alive }) {
+            if (project(skybot) != null) continue
+            var dh = Orientation.normDeg(skybot.heading - s.heading() + 180) - 180
             val x = if (dh > 0) W - 34 * d else 34 * d
-            label(c, if (dh > 0) "▶" else "◀", x, H / 2, if (drone.boss) Ui.RED else Ui.YELLOW, 22f, true)
+            label(c, if (dh > 0) "▶" else "◀", x, H / 2, if (skybot.boss) Ui.RED else Ui.YELLOW, 22f, true)
         }
         if (scopeZoom > 1f) drawScope(c, W, H)
     }
@@ -438,18 +438,18 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
         stroke.color = 0xAAFFFFFF.toInt(); c.drawCircle(W / 2, H / 2, r, stroke)
         label(c, "${scopeZoom.toInt()}x", W / 2, H / 2 + r - 14 * d, Ui.TEXT, 14f, true)
     }
-    /** Original 3D-look drone: shaded body, arms, spinning rotors, glowing eye, legs, health bar. */
-    private fun drawDrone(c: Canvas, drone: Drone, cx: Float, cy: Float, now: Long) {
-        val scale = (150f / drone.distM.toFloat()).coerceIn(0.45f, 2.6f) * d * scopeZoom
-        val bodyW = 54f * scale * if (drone.boss) 1.7f else 1f
-        val bodyH = 30f * scale * if (drone.boss) 1.7f else 1f
-        val bob = sin(now / 240.0 + drone.id).toFloat() * 4f * scale
+    /** Original 3D-look skybot: shaded body, arms, spinning rotors, glowing eye, legs, health bar. */
+    private fun drawSkybot(c: Canvas, skybot: Skybot, cx: Float, cy: Float, now: Long) {
+        val scale = (150f / skybot.distM.toFloat()).coerceIn(0.45f, 2.6f) * d * scopeZoom
+        val bodyW = 54f * scale * if (skybot.boss) 1.7f else 1f
+        val bodyH = 30f * scale * if (skybot.boss) 1.7f else 1f
+        val bob = sin(now / 240.0 + skybot.id).toFloat() * 4f * scale
         val y = cy + bob
-        val flash = now < drone.flashUntil
-        val base = when (drone.kind) {
-            DroneKind.SCOUT -> 0xFF37C8D9.toInt(); DroneKind.WEAVER -> 0xFF9C6BFF.toInt()
-            DroneKind.STRIKER -> 0xFFFF8A3D.toInt(); DroneKind.BULWARK -> 0xFF8D9BA8.toInt()
-            DroneKind.BOSS -> 0xFFFF3D5A.toInt()
+        val flash = now < skybot.flashUntil
+        val base = when (skybot.kind) {
+            SkybotKind.SCOUT -> 0xFF37C8D9.toInt(); SkybotKind.WEAVER -> 0xFF9C6BFF.toInt()
+            SkybotKind.STRIKER -> 0xFFFF8A3D.toInt(); SkybotKind.BULWARK -> 0xFF8D9BA8.toInt()
+            SkybotKind.BOSS -> 0xFFFF3D5A.toInt()
         }
         // shadow/glow
         fill.color = 0x33000000; c.drawOval(RectF(cx - bodyW * 0.7f, y + bodyH * 1.15f, cx + bodyW * 0.7f, y + bodyH * 1.45f), fill)
@@ -458,7 +458,7 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
         for ((sx, sy) in listOf(-1f to -0.55f, 1f to -0.55f, -1f to 0.45f, 1f to 0.45f)) {
             val rx = cx + sx * bodyW * 0.95f; val ry = y + sy * bodyH
             c.drawLine(cx, y, rx, ry, stroke)
-            val spin = sin(now / 28.0 + drone.id + sx).toFloat()
+            val spin = sin(now / 28.0 + skybot.id + sx).toFloat()
             stroke.color = 0xCCFFFFFF.toInt(); stroke.strokeWidth = 3f * scale
             c.drawLine(rx - 24f * scale * abs(spin), ry, rx + 24f * scale * abs(spin), ry, stroke)
             fill.color = 0xFF263645.toInt(); c.drawCircle(rx, ry, 6f * scale, fill)
@@ -473,23 +473,23 @@ class SoloOverlayView(ctx: Context, private val s: SoloScreen) : View(ctx) {
         c.drawRoundRect(RectF(cx - bodyW / 2, y + bodyH * 0.18f, cx + bodyW / 2, y + bodyH / 2), 12f * scale, 12f * scale, fill)
         // eye / core
         fill.color = if (flash) 0xFFFF2020.toInt() else 0xFFFFE082.toInt()
-        c.drawCircle(cx, y, 9f * scale * if (drone.boss) 1.5f else 1f, fill)
+        c.drawCircle(cx, y, 9f * scale * if (skybot.boss) 1.5f else 1f, fill)
         fill.color = 0xFF201408.toInt(); c.drawCircle(cx, y, 4f * scale, fill)
         // legs
         stroke.color = 0xFF1B2632.toInt(); stroke.strokeWidth = 4f * scale
         c.drawLine(cx - bodyW * 0.28f, y + bodyH / 2, cx - bodyW * 0.4f, y + bodyH * 0.95f, stroke)
         c.drawLine(cx + bodyW * 0.28f, y + bodyH / 2, cx + bodyW * 0.4f, y + bodyH * 0.95f, stroke)
         // bracket + name + HP
-        stroke.color = if (drone.boss) Ui.RED else Ui.YELLOW; stroke.strokeWidth = 2.5f * d
+        stroke.color = if (skybot.boss) Ui.RED else Ui.YELLOW; stroke.strokeWidth = 2.5f * d
         val half = bodyW * 0.85f; val arm = 16f * scale
         for ((sx, sy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
             c.drawLine(cx + sx * half, cy + sy * half * 0.72f, cx + sx * (half - arm), cy + sy * half * 0.72f, stroke)
             c.drawLine(cx + sx * half, cy + sy * half * 0.72f, cx + sx * half, cy + sy * (half * 0.72f - arm), stroke)
         }
-        label(c, "${drone.kind.label}  ${"%.0f".format(drone.distM)}m", cx, cy - half * 0.72f - 10 * d, Ui.TEXT, 12f, true)
+        label(c, "${skybot.kind.label}  ${"%.0f".format(skybot.distM)}m", cx, cy - half * 0.72f - 10 * d, Ui.TEXT, 12f, true)
         val bw = bodyW * 1.3f
         fill.color = 0xAA000000.toInt(); c.drawRoundRect(RectF(cx - bw / 2, cy + half * 0.72f + 6 * d, cx + bw / 2, cy + half * 0.72f + 14 * d), 4 * d, 4 * d, fill)
-        fill.color = if (drone.hp > drone.maxHp / 3) Ui.ACCENT else Ui.RED
-        c.drawRoundRect(RectF(cx - bw / 2, cy + half * 0.72f + 6 * d, cx - bw / 2 + bw * drone.hp / drone.maxHp, cy + half * 0.72f + 14 * d), 4 * d, 4 * d, fill)
+        fill.color = if (skybot.hp > skybot.maxHp / 3) Ui.ACCENT else Ui.RED
+        c.drawRoundRect(RectF(cx - bw / 2, cy + half * 0.72f + 6 * d, cx - bw / 2 + bw * skybot.hp / skybot.maxHp, cy + half * 0.72f + 14 * d), 4 * d, 4 * d, fill)
     }
 }

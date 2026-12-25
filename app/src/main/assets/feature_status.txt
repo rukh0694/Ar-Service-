@@ -47,5 +47,5 @@ DEVICE|Performance|Adaptive quality (Milestone I)|Measured analysis p50/p95, ren
 DEVICE|Experience|Milestone P home/squad/armory/gunsmith/podium|Original CARE presentation: level/XP/coins home, FFA/Teams squad creation, nearby join+code, squad room, 12 blasters, 6-slot gunsmith, podium+rewards. Not yet verified on a phone.
 DEVICE|Combat|Flashbang + smoke gear (Milestone P)|Host-validated counts/cooldown, broadcast whiteout/blue smoke, throw arc. Grenade unchanged. Not yet verified on a phone.
 TESTED|Experience|Attachments/progression/podium/throw-arc logic|JVM tests in ExperiencePTest.
-DEVICE|Game|Solo Mode drone waves (Milestone Q)|Home/Play SOLO, 4 drone types + boss every 5 waves, 10 waves, difficulties, powerups, person-detected firing pause. Not yet verified on a phone.
+DEVICE|Game|Solo Mode skybot waves (Milestone Q)|Home/Play SOLO, 4 skybot types + boss every 5 waves, 10 waves, difficulties, powerups, person-detected firing pause. Not yet verified on a phone.
 TESTED|Game|Solo wave/boss/shooting/gear/powerup logic|JVM tests in SoloQTest.

@@ -230,10 +230,10 @@ class MainActivity : AppCompatActivity() {
         prefs.xp += xp; prefs.coins += coins
         val victory = e.phase == care.core.SoloPhase.VICTORY
         prefs.addHistory("Solo ${e.difficulty.label}: ${if (victory) "VICTORY" else "Game over"} wave ${e.wave} score ${e.score}")
-        val (root, c) = Ui.page(this, if (victory) "🏆 SOLO VICTORY" else "SOLO GAME OVER", "Drone waves • ${e.difficulty.label}", prefs.largeText) { showPlay() }
+        val (root, c) = Ui.page(this, if (victory) "🏆 SOLO VICTORY" else "SOLO GAME OVER", "Skybot waves • ${e.difficulty.label}", prefs.largeText) { showPlay() }
         val card = Ui.card(this)
         card.addView(Ui.tv(this, prefs.playerName, 22f, Ui.ACCENT, true))
-        card.addView(Ui.note(this, "Wave reached: ${e.wave}/${e.totalWaves}\nScore: ${e.score}\nDrones down: ${e.kills}\nAccuracy: ${e.accuracy()}% (${e.hits}/${e.shots})\nTime: ${e.elapsedMs(System.currentTimeMillis()) / 1000}s\nRewards: +$xp XP • +$coins C-Coins\nLevel ${care.core.Progression.levelForXp(prefs.xp)} • ${prefs.coins} C-Coins", Ui.TEXT))
+        card.addView(Ui.note(this, "Wave reached: ${e.wave}/${e.totalWaves}\nScore: ${e.score}\nSkybots down: ${e.kills}\nAccuracy: ${e.accuracy()}% (${e.hits}/${e.shots})\nTime: ${e.elapsedMs(System.currentTimeMillis()) / 1000}s\nRewards: +$xp XP • +$coins C-Coins\nLevel ${care.core.Progression.levelForXp(prefs.xp)} • ${prefs.coins} C-Coins", Ui.TEXT))
         c.addView(card, Ui.lp(top = 8))
         c.addView(Ui.btn(this, "▶ PLAY SOLO AGAIN", true, true) { showSoloSetup() }, Ui.lp(top = 12))
         c.addView(Ui.btn(this, "Free For All") { showCreatePreset(care.core.MatchMode.FFA) }, Ui.lp(top = 8))
