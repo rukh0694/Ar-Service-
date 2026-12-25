@@ -47,7 +47,7 @@ class CoreBasicsTest {
         assertEquals(WeaponCatalog.defaults, WeaponCatalog.parse(WeaponCatalog.toConfigText()))
         try {
             assertFalse(WeaponCatalog.load("garbage\n#x"))
-            assertTrue(WeaponCatalog.load(WeaponCatalog.toConfigText().replace("rifle|Rifle|80.0|30", "rifle|Rifle|80.0|40")))
+            assertTrue(WeaponCatalog.load(WeaponCatalog.toConfigText().replace("rifle|AR-9 Pulse|80.0|30", "rifle|AR-9 Pulse|80.0|40")))
             assertEquals(40, WeaponCatalog.get("rifle").damage)
         } finally { WeaponCatalog.resetToDefaults() }
         assertEquals(30, WeaponCatalog.get("rifle").damage)

@@ -6,7 +6,7 @@ All artwork is original and procedural: weapon albedo/roughness maps,
 normal/metalness/AO maps, a material atlas, an environment reflection map and
 an effects atlas. No commercial-game texture, model or UI asset is used.
 
-The generated PNGs are intentionally large (4096 px by default). They are not
+The generated PNGs are 2048 px WebP (Milestone P size optimization; MAX GPU sampling was already 2048). They are not
 kept in the small source ZIP; the GitHub workflow and local APK packaging run
 this script so the final APK contains the high-resolution graphics assets.
 """
@@ -185,7 +185,7 @@ def make_weapon_maps(out: Path, weapon: str, cfg: dict, size: int, skin: str = "
     img = Image.fromarray(albedo, "RGBA")
     draw_weapon_markings(img, weapon, tuple(int(v) for v in cfg["accent"]), seed)
     suffix = "" if skin == "standard" else f"_{skin}"
-    img.save(out / f"{weapon}_albedo_rough{suffix}.png", compress_level=1)
+    img.save(out / f"{weapon}_albedo_rough{suffix}.webp", quality=84, method=4)
 
     if not write_normal:
         return
@@ -198,7 +198,7 @@ def make_weapon_maps(out: Path, weapon: str, cfg: dict, size: int, skin: str = "
     ao = np.clip(0.58 + large * 0.34 + fine * 0.18 - panel * 0.38, 0.12, 1.0)
     packed[..., 2] = (metal * 255).astype(np.uint8)
     packed[..., 3] = (ao * 255).astype(np.uint8)
-    Image.fromarray(packed, "RGBA").save(out / f"{weapon}_normal_metal_ao.png", compress_level=1)
+    Image.fromarray(packed, "RGBA").save(out / f"{weapon}_normal_metal_ao.webp", quality=84, method=4)
 
 
 def material_quadrant(size: int, kind: str, seed: int) -> tuple[np.ndarray, np.ndarray]:
@@ -258,8 +258,8 @@ def make_material_atlas(out: Path, size: int) -> None:
         a, p = material_quadrant(half, kind, seed)
         albedo[y:y + half, x:x + half] = a
         packed[y:y + half, x:x + half] = p
-    Image.fromarray(albedo, "RGBA").save(out / "material_albedo_rough.png", compress_level=1)
-    Image.fromarray(packed, "RGBA").save(out / "material_normal_metal_ao.png", compress_level=1)
+    Image.fromarray(albedo, "RGBA").save(out / "material_albedo_rough.webp", quality=84, method=4)
+    Image.fromarray(packed, "RGBA").save(out / "material_normal_metal_ao.webp", quality=84, method=4)
 
 
 def make_environment(out: Path, size: int) -> None:
@@ -283,7 +283,7 @@ def make_environment(out: Path, size: int) -> None:
     for x in range(80, w, 420):
         d.ellipse((x, int(h * 0.58), x + 90, int(h * 0.58) + 90), fill=(255, 170, 80, 95))
     img = img.filter(ImageFilter.GaussianBlur(radius=max(2, size // 512)))
-    img.save(out / "environment.png", compress_level=1)
+    img.save(out / "environment.webp", quality=84, method=4)
 
 
 def radial_sprite(size: int, kind: str, seed: int) -> Image.Image:
@@ -325,12 +325,12 @@ def make_effects_atlas(out: Path, size: int) -> None:
     atlas.paste(radial_sprite(half, "smoke", 7207), (half, 0))
     atlas.paste(radial_sprite(half, "glow", 7307), (0, half))
     atlas.paste(radial_sprite(half, "sparks", 7409), (half, half))
-    atlas.save(out / "effects.png", compress_level=1)
+    atlas.save(out / "effects.webp", quality=84, method=4)
 
 
 
 def make_menu_background(out: Path, size: int) -> None:
-    """Original 4K menu backdrop: dark AR arena grid, horizon glow and energy arcs."""
+    """Original menu backdrop: dark AR arena grid, horizon glow and energy arcs."""
     w, h = size, size
     base = tileable_fbm(size, 9101)
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
@@ -363,13 +363,13 @@ def make_menu_background(out: Path, size: int) -> None:
         d.arc((-int(w * 0.18), y, int(w * 1.18), y + int(h * 0.34)), start=8, end=172,
               fill=(255, 138, 42, 42), width=max(2, int(7 * scale)))
     img = img.filter(ImageFilter.GaussianBlur(radius=max(1, size // 2048)))
-    img.save(out / "menu_background.png", compress_level=1)
+    img.save(out / "menu_background.webp", quality=84, method=4)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", default="app/src/main/assets/graphics")
-    parser.add_argument("--size", type=int, default=4096)
+    parser.add_argument("--size", type=int, default=2048)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
     if args.size < 512 or args.size & (args.size - 1):

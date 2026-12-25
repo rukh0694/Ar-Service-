@@ -28,12 +28,14 @@ data class MatchSettings(
     val teamCount: Int = 2,
     val idMode: IdMode = IdMode.MARKER,
     /** Visual mode only: hits beyond this (estimated) distance are rejected. Body-height distance is rough, so this is a cap, not a measurement. */
-    val visualMaxRangeM: Int = 12
+    val visualMaxRangeM: Int = 12,
+    /** Armory Rules: true = Even Footing (attachments do not change AIM zoom). */
+    val evenFooting: Boolean = false
 ) {
     fun toFields(): Array<Pair<String, Any>> = arrayOf(
         "mode" to mode.name, "dur" to durationSec, "limit" to scoreLimit, "resp" to respawnSec,
         "ff" to friendlyFire, "msz" to markerSizeCm, "max" to maxPlayers, "teams" to teamCount,
-        "idm" to idMode.name, "vrng" to visualMaxRangeM
+        "idm" to idMode.name, "vrng" to visualMaxRangeM, "even" to evenFooting
     )
 
     companion object {
@@ -49,7 +51,8 @@ data class MatchSettings(
                 maxPlayers = m.int("max", d.maxPlayers).coerceIn(2, 24),
                 teamCount = m.int("teams", d.teamCount).coerceIn(2, 4),
                 idMode = runCatching { IdMode.valueOf(m.str("idm", d.idMode.name)) }.getOrDefault(d.idMode),
-                visualMaxRangeM = m.int("vrng", d.visualMaxRangeM).coerceIn(3, 60)
+                visualMaxRangeM = m.int("vrng", d.visualMaxRangeM).coerceIn(3, 60),
+                evenFooting = m.bool("even", d.evenFooting)
             )
         }
     }
@@ -68,6 +71,10 @@ object PlayerRules {
     // Milestone G combat rules (Ajmal confirmed starting counts; other values are
     // documented defaults open to his adjustment after phone testing)
     const val START_GRENADES = 2
+    const val START_FLASH = 1
+    const val START_SMOKE = 1
+    const val FLASH_WHITEOUT_MS = 2200L
+    const val SMOKE_CLOUD_MS = 6000L
     const val START_MEDICAL = 3
     const val GRENADE_DAMAGE = 70
     const val GRENADE_MAX_RANGE_M = 25.0
@@ -109,6 +116,8 @@ class PlayerState(val id: Int, val token: String) {
     var lastRxMs = 0L
     val damagers = HashMap<Int, Long>()
     var grenades = PlayerRules.START_GRENADES
+    var flashbangs = PlayerRules.START_FLASH
+    var smokes = PlayerRules.START_SMOKE
     var medical = PlayerRules.START_MEDICAL
     var grenadeReadyAt = 0L
     var healUntil = 0L

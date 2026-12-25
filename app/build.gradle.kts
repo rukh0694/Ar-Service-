@@ -11,10 +11,10 @@ android {
         applicationId = "care.ar.game"
         minSdk = 30
         targetSdk = 34
-        versionCode = 19
-        versionName = "2.5.0-o"
-        // Both phones (Realme C61, vivo Y03) are arm64. armeabi-v7a kept for older 32-bit userspace builds.
-        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
+        versionCode = 20
+        versionName = "2.6.0-p"
+        // Milestone P: arm64-only. Realme C61 and vivo Y03 are arm64; dropping armeabi-v7a halves native libs. 32-bit-only phones are no longer supported (documented tradeoff).
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
 
     buildTypes {
@@ -35,7 +35,7 @@ android {
         abortOnError = false
         checkReleaseBuilds = false
     }
-    androidResources { noCompress += listOf("onnx", "png") }
+    androidResources { noCompress += listOf("onnx") }
     packaging { resources { excludes += listOf("META-INF/AL2.0", "META-INF/LGPL2.1") } }
 }
 
@@ -61,7 +61,7 @@ dependencies {
 val generateCareAssets by tasks.registering(Exec::class) {
     workingDir = rootDir
     onlyIf {
-        !file("src/main/assets/graphics/menu_bg.png").exists() ||
+        !file("src/main/assets/graphics/menu_background.webp").exists() ||
             !file("src/main/assets/markers/marker_00.png").exists() ||
             !file("src/main/assets/sounds/fire_rifle.wav").exists() ||
             !file("src/main/assets/models/rtmo_m_body7_640.onnx").exists()

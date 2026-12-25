@@ -4,7 +4,19 @@ Offline augmented-reality multiplayer game. The live camera is the battlefield, 
 virtual 3D, and phones talk over local Wi-Fi or hotspot. No internet, account or cloud is used
 during a match.
 
-## Current milestone: O (v2.5.0-o)
+## Current milestone: P (v2.6.0-p)
+- Light Wars AR-style experience overhaul with ORIGINAL CARE assets/names/layout: home screen
+  with level/XP/coins, Free For All / Teams squad creation, nearby squad join + 4-letter code,
+  squad room, 12-blaster Armory, 6-slot Gunsmith, AIM/FIRE HUD, optic zoom, gear cycle
+  (grenade/flashbang/smoke with host validation), throw arc, flash whiteout, smoke cloud,
+  podium + XP/coin rewards.
+- Size optimization: 2048px WebP textures (MAX GPU texture size unchanged), arm64-only native
+  libraries (Realme C61/vivo Y03 are arm64; 32-bit-only phones no longer supported).
+- Protocol version 3: every phone must run this same build. Visual ID and temporary Marker
+  Mode, HUD editor, complete-screen 1x landscape and host validation are preserved.
+- Phone verification pending. See docs/PHONE_TEST_PLAN_P.md.
+
+## Previous milestone: O (v2.5.0-o)
 - **Visual ID (marker-free):** RTMO-m multi-person human detection and body keypoints, chest/leg
   clothing appearance analysis, continuous tracking and matching against participants registered
   for the current match. Front, back and side views are supported by design; real-phone accuracy

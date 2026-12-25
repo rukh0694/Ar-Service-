@@ -42,7 +42,7 @@ object Ui {
             menuBackgroundTried = true
             menuBackground = try {
                 val options = BitmapFactory.Options().apply { inSampleSize = 2 }
-                ctx.assets.open("graphics/menu_background.png").use {
+                ctx.assets.open("graphics/menu_background.webp").use {
                     BitmapFactory.decodeStream(it, null, options)
                 }
             } catch (_: Throwable) { null }

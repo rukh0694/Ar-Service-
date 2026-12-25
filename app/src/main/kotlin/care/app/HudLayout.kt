@@ -56,10 +56,10 @@ object HudLayout {
         HudControlSpec("settings", "⚙", 52, 52, 22f, dark, true),
         HudControlSpec("fire", "FIRE", 104, 104, 18f, 0xCCB02020.toInt(), true),
         HudControlSpec("run", "RUN", 68, 68, 13f, dark, true),
-        HudControlSpec("ads", "ADS", 68, 68, 13f, dark, true),
+        HudControlSpec("ads", "AIM", 68, 68, 13f, dark, true),
         HudControlSpec("scope", "SCOPE", 58, 58, 10f, dark, true),
         HudControlSpec("reload", "RELOAD", 64, 56, 11f, dark, false),
-        HudControlSpec("grenade", "GRENADE\n2", 64, 56, 11f, dark, false),
+        HudControlSpec("grenade", "GEAR\n2", 64, 56, 11f, dark, false),
         HudControlSpec("medical", "MEDICAL\n3", 64, 56, 11f, dark, false),
         HudControlSpec("swap", "⇄ SWITCH", 196, 52, 11f, 0x990A1420.toInt(), false)
     )

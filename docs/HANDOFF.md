@@ -101,7 +101,7 @@ Version 2.4.0-n (versionCode 18). Local core/app compile passed, 102/102
 non-network tests passed, static checks passed. GitHub build and phone
 verification are still required; test with docs/PHONE_TEST_PLAN_N.md.
 
-## Milestone O update (25 Dec 2026) - current
+## Milestone O update (25 Dec 2026)
 Ajmal directed complete removal of facial recognition and replacement with a
 Light Wars AR-style marker-free system based on its publicly documented mechanism
 (body points + chest/leg clothing colours, on-device, no facial geometry).
@@ -115,3 +115,12 @@ Key files: VisualPoseEngine.kt, VisualService.kt, VisualSetupScreen.kt,
 game-core care/visual/VisualId.kt, docs/MODELS.md, docs/PHONE_TEST_PLAN_O.md.
 Phone verification pending: install/launch, registration, front/back/side
 matching, similar clothing, crossing, occlusion, FPS/RAM/heat on C61/Y03.
+
+## Milestone P update (25 Dec 2026) - current
+Light Wars AR-style complete experience overhaul with original CARE assets/names/layout only:
+home (level/XP/coins), FFA/Teams squad creation, nearby join + code, squad room, 12-blaster
+Armory, 6-slot Gunsmith, AIM/FIRE HUD, optic SCOPE zoom, Even Footing armory rules,
+host-validated grenade/flash/smoke gear with throw arc/whiteout/smoke cloud, podium+rewards.
+Size optimization: 2048 WebP textures, arm64-only (C61/Y03 arm64; 32-bit dropped).
+Protocol 3, version 2.6.0-p versionCode 20. Visual ID + temporary Marker Mode preserved.
+Phone verification pending; test docs/PHONE_TEST_PLAN_P.md.

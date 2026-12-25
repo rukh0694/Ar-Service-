@@ -10,14 +10,15 @@ import care.net.LinkStatus
 import care.net.NetUtil
 
 fun MainActivity.showPlay() {
-    val (root, c) = Ui.page(this, "Match Setup", "Offline lobby over Wi-Fi or hotspot", prefs.largeText) { showMenu() }
+    val (root, c) = Ui.page(this, "Play", "Squad matchmaking • offline Wi-Fi / hotspot • no internet", prefs.largeText) { showMenu() }
     val ips = NetUtil.localIPv4()
     val card = Ui.card(this)
     card.addView(Ui.tv(this, "How to connect", 15f, Ui.ACCENT, true))
     card.addView(Ui.note(this, "All players must be on the same Wi-Fi network, or join the hotspot of one phone. No internet is needed. Your address: ${if (ips.isEmpty()) "none yet - connect to Wi-Fi or enable hotspot" else ips.joinToString()}", Ui.TEXT))
     c.addView(card, Ui.lp(top = 8))
-    c.addView(Ui.btn(this, "CREATE MATCH\nHost sets the rules", true, true) { showCreate() }, Ui.lp(top = 12))
-    c.addView(Ui.btn(this, "JOIN MATCH\nEnter the match code") { showJoin() }, Ui.lp(top = 10))
+    c.addView(Ui.btn(this, "FREE FOR ALL\nCreate squad room • everyone for themselves", true, true) { showCreatePreset(MatchMode.FFA) }, Ui.lp(top = 12))
+    c.addView(Ui.btn(this, "TEAMS\nCreate squad room • Blue vs Red", true, true) { showCreatePreset(MatchMode.SQUAD) }, Ui.lp(top = 10))
+    c.addView(Ui.btn(this, "JOIN SQUAD\nNearby squads appear automatically, or enter 4-letter code") { showJoin() }, Ui.lp(top = 10))
     setScreen("play", root)
 }
 
@@ -45,15 +46,19 @@ private fun MainActivity.rulesForm(holder: Array<MatchSettings>, onChange: (Matc
     box.addView(Ui.stepper(this, "Respawn", holder[0].respawnSec, 0, 60, 5, { if (it == 0) "off" else "$it s" }) { upd(holder[0].copy(respawnSec = it)) }, Ui.lp(top = 8))
     box.addView(Ui.stepper(this, "Marker size", holder[0].markerSizeCm, 5, 100, 5, { "$it cm" }) { upd(holder[0].copy(markerSizeCm = it)) }, Ui.lp(top = 8))
     box.addView(Ui.stepper(this, "Max players", holder[0].maxPlayers, 2, 24, 1) { upd(holder[0].copy(maxPlayers = it)) }, Ui.lp(top = 8))
+    val even = Ui.btn(this, "Armory Rules: " + if (holder[0].evenFooting) "Even Footing (base optics)" else "Gunsmith optics count") {}
+    even.setOnClickListener { upd(holder[0].copy(evenFooting = !holder[0].evenFooting)); even.text = "Armory Rules: " + if (holder[0].evenFooting) "Even Footing (base optics)" else "Gunsmith optics count" }
+    box.addView(even, Ui.lp(top = 8))
     val ff = Ui.btn(this, "Friendly fire: " + if (holder[0].friendlyFire) "ON" else "OFF") {}
     ff.setOnClickListener { upd(holder[0].copy(friendlyFire = !holder[0].friendlyFire)); ff.text = "Friendly fire: " + if (holder[0].friendlyFire) "ON" else "OFF" }
     box.addView(ff, Ui.lp(top = 8))
     return box
 }
 
-fun MainActivity.showCreate() {
-    val (root, c) = Ui.page(this, "Create Match", "Host creates the rules; the match coordinates itself", prefs.largeText) { showPlay() }
-    val holder = arrayOf(MatchSettings(markerSizeCm = prefs.markerCm))
+fun MainActivity.showCreatePreset(mode: MatchMode) { showCreate(mode) }
+fun MainActivity.showCreate(presetMode: MatchMode? = null) {
+    val (root, c) = Ui.page(this, "Create Squad", "Host opens the squad room and sets Armory Rules", prefs.largeText) { showPlay() }
+    val holder = arrayOf(MatchSettings(markerSizeCm = prefs.markerCm, mode = presetMode ?: MatchMode.SQUAD, idMode = IdMode.VISUAL))
     val card = Ui.card(this)
     card.addView(rulesForm(holder) { prefs.markerCm = it.markerSizeCm })
     c.addView(card, Ui.lp(top = 8))
@@ -77,7 +82,7 @@ fun MainActivity.showCreate() {
 }
 
 fun MainActivity.showJoin() {
-    val (root, c) = Ui.page(this, "Join Match", "Enter the 4-letter code shown on the host phone", prefs.largeText) { session?.shutdown(); session = null; showPlay() }
+    val (root, c) = Ui.page(this, "Join Squad", "Nearby squads auto-appear • or enter the 4-letter code", prefs.largeText) { session?.shutdown(); session = null; showPlay() }
     val s = session ?: MatchSession(this, prefs, visualService).also { session = it }
     s.beginDiscovery()
     val code = Ui.edit(this, "Match code", prefs.lastCode, caps = true)
@@ -131,9 +136,9 @@ fun MainActivity.showLobby() {
     val s = session ?: return showMenu()
     val link = s.link ?: return showMenu()
     val host = link.isHost
-    val (root, c) = Ui.page(this, "Lobby", if (host) "You are the host" else "Waiting for the host to start", prefs.largeText) { confirmLeave() }
+    val (root, c) = Ui.page(this, "Squad Room", if (host) "You are host • share the code" else "Waiting for host to start match", prefs.largeText) { confirmLeave() }
     val head = Ui.card(this)
-    val codeView = Ui.tv(this, "Match code: ${s.code}", 22f, Ui.ACCENT, true)
+    val codeView = Ui.tv(this, "SQUAD CODE  ${s.code}", 30f, Ui.ACCENT, true)
     head.addView(codeView)
     val statusView = Ui.note(this, "", Ui.TEXT)
     head.addView(statusView)
@@ -191,7 +196,8 @@ fun MainActivity.showLobby() {
             fc.addView(Ui.btn(this, "Visual ID Setup", true, me?.visualConsent != true) { showVisualSetup() }, Ui.lp(top = 6))
             actions.addView(fc, Ui.lp(top = 8))
         }
-        actions.addView(Ui.btn(this, "Loadout (weapon)") { showLoadout() }, Ui.lp(top = 8))
+        actions.addView(Ui.btn(this, "Armory (blaster)") { showLoadout() }, Ui.lp(top = 8))
+        actions.addView(Ui.btn(this, "Gunsmith (attachments)") { showGunsmith() }, Ui.lp(top = 8))
         actions.addView(Ui.btn(this, "Show my marker #${link.myId}", link.myId >= 0) { showMarker(link.myId) }, Ui.lp(top = 8))
         if (host && v != null) {
             val holder = arrayOf(v.settings)
@@ -209,7 +215,7 @@ fun MainActivity.showLobby() {
                 v.settings.idMode == IdMode.VISUAL && live.any { !it.visualConsent } -> "Visual ID needs consent from: ${live.filter { !it.visualConsent }.joinToString { it.name }} (or switch to Marker codes)"
                 else -> ""
             }
-            actions.addView(Ui.btn(this, "START MATCH", why.isEmpty(), true) {
+            actions.addView(Ui.btn(this, "▶ START MATCH", why.isEmpty(), true) {
                 val err = (link as HostNode).startMatch()
                 if (err != null) toast("Cannot start: $err")
             }, Ui.lp(top = 12))

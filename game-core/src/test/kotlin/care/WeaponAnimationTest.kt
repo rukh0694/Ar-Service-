@@ -9,7 +9,7 @@ class WeaponAnimationTest {
     @Test fun everyWeaponHasDistinctAnimationProfile() {
         for (w in WeaponCatalog.defaults) {
             val p = WeaponAnimations.get(w.id)
-            assertEquals(w.id, p.weaponId)
+            assertEquals(w.family, p.weaponId) // Milestone P family animation profiles
             assertTrue(p.kickBack > 0f)
             assertTrue(p.muzzleRiseDeg > 0f)
             assertTrue(p.recoveryMs > 0)

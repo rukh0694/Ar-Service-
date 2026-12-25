@@ -9,7 +9,7 @@ class WeaponModelsTest {
     @Test fun everyCatalogWeaponHasA3dModel() {
         for (w in WeaponCatalog.defaults) {
             val m = WeaponModels.get(w.id)
-            assertEquals(w.id, m.weaponId)
+            assertEquals(w.family, m.weaponId) // Milestone P: 12 blasters share 4 original 3D family models
             assertTrue("${w.id} needs maximum-detail parts", m.parts.size >= 180)
             assertTrue(m.partNames.contains("receiver") || m.partNames.contains("slide"))
         }

@@ -7,7 +7,7 @@ import care.net.HostNode
 fun MainActivity.buildResults(s: MatchSession, hostLost: Boolean) {
     val link = s.link
     val v = link?.mirror?.view
-    val (root, c) = Ui.page(this, "Match Results", "Synchronized final state", prefs.largeText) { leaveMatch() }
+    val (root, c) = Ui.page(this, "Podium", "Match complete • synchronized final state", prefs.largeText) { leaveMatch() }
     if (v == null || link == null) {
         c.addView(Ui.note(this, "No match data was received."), Ui.lp())
         c.addView(Ui.btn(this, "Back to menu", true, true) { leaveMatch() }, Ui.lp(top = 12))
@@ -34,6 +34,15 @@ fun MainActivity.buildResults(s: MatchSession, hostLost: Boolean) {
     card.addView(Ui.note(this, "MATCH COMPLETE • $summary\n$why", Ui.TEXT))
     c.addView(card, Ui.lp(top = 8))
 
+
+    val podium = Ui.card(this)
+    podium.addView(Ui.tv(this, "🏆 PODIUM", 18f, Ui.YELLOW, true))
+    val medals = listOf("🥇", "🥈", "🥉")
+    Podium.top3(v.players).forEachIndexed { i, p ->
+        podium.addView(Ui.tv(this, "${medals.getOrElse(i){"•"}} ${p.name} — ${WeaponCatalog.get(p.weapon).name}", 17f, Ui.TEXT, true), Ui.lp(top = 6))
+        podium.addView(Ui.note(this, "${p.kills} eliminations • ${p.deaths} deaths • ${p.assists} assists"))
+    }
+    c.addView(podium, Ui.lp(top = 12))
     val stats = Ui.card(this)
     stats.addView(Ui.tv(this, "Player stats  (K / D / A)", 15f, Ui.ACCENT, true))
     for (p in v.players.sortedByDescending { it.kills }) {
@@ -65,7 +74,17 @@ fun MainActivity.buildResults(s: MatchSession, hostLost: Boolean) {
     if (mine != null && !hostLost) {
         val stamp = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date())
         val line = "$stamp • ${if (v.settings.mode == MatchMode.SQUAD) "Squad" else "FFA"} • $summary • you ${mine.kills}/${mine.deaths}/${mine.assists}"
-        if (prefs.history().firstOrNull() != line) prefs.addHistory(line)
+        if (prefs.history().firstOrNull() != line) {
+            prefs.addHistory(line)
+            val won = Podium.ranked(v.players).firstOrNull()?.id == link.myId
+            val xpGain = Progression.xpFor(mine.kills, mine.assists, won)
+            val coinGain = Progression.coinsFor(mine.kills, won)
+            prefs.xp += xpGain; prefs.coins += coinGain
+            val reward = Ui.card(this)
+            reward.addView(Ui.tv(this, "Rewards", 16f, Ui.ACCENT, true))
+            reward.addView(Ui.note(this, "+$xpGain XP • +$coinGain C-Coins • Level ${Progression.levelForXp(prefs.xp)} ${Progression.title(Progression.levelForXp(prefs.xp))}", Ui.TEXT))
+            c.addView(reward, Ui.lp(top = 12))
+        }
     }
 
     if (link is HostNode) {

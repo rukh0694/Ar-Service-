@@ -150,7 +150,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
             p.kills = 0; p.deaths = 0; p.assists = 0; p.activeSlot = 0
             p.ammo[0] = weapon(p.primary).magazine; p.ammo[1] = weapon(WeaponCatalog.SIDEARM_ID).magazine
             p.reloadUntil = 0; p.nextFireAt = 0; p.respawnAt = 0; p.invulnUntil = now + PlayerRules.RESPAWN_INVULN_MS
-            p.grenades = PlayerRules.START_GRENADES; p.medical = PlayerRules.START_MEDICAL
+            p.grenades = PlayerRules.START_GRENADES; p.medical = PlayerRules.START_MEDICAL; p.flashbangs = PlayerRules.START_FLASH; p.smokes = PlayerRules.START_SMOKE
             p.grenadeReadyAt = 0; p.healUntil = 0; p.sprinting = false; p.stamina = PlayerRules.STAMINA_MAX
             p.lastSeq = 0; p.clockOffsetMin = Long.MAX_VALUE; p.damagers.clear()
         }
@@ -181,6 +181,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
             Proto.RELOAD -> handleReload(p, msg, now)
             Proto.SWITCH -> handleSwitch(p, msg, now)
             Proto.GRENADE -> handleGrenade(p, msg, now)
+            Proto.GEAR -> handleGear(p, msg, now)
             Proto.MEDICAL -> handleMedical(p, msg, now)
             Proto.SPRINT -> handleSprint(p, msg, now)
             Proto.LEAVE -> { val o = ArrayList<Outbound>(); removeOrDisconnect(from, now, o); o }
@@ -338,6 +339,24 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         return listOf(ack(p, msg, true, "thrown", now, "gren" to p.grenades))
     }
 
+    /** Milestone P flash/smoke: host validates count/cooldown; effect is broadcast to every phone. */
+    private fun handleGear(p: PlayerState, msg: Message, now: Long): List<Outbound> {
+        gate(p, msg, now)?.let { return listOf(ack(p, msg, false, it, now)) }
+        if (p.sprinting) return listOf(ack(p, msg, false, "sprinting", now))
+        val kind = msg.str("kind")
+        if (kind != "flash" && kind != "smoke") return listOf(ack(p, msg, false, "bad_gear", now))
+        if (now < p.grenadeReadyAt) return listOf(ack(p, msg, false, "cooldown", now))
+        if (kind == "flash") { if (p.flashbangs <= 0) return listOf(ack(p, msg, false, "no_flash", now)); p.flashbangs-- }
+        else { if (p.smokes <= 0) return listOf(ack(p, msg, false, "no_smoke", now)); p.smokes-- }
+        p.grenadeReadyAt = now + PlayerRules.GRENADE_COOLDOWN_MS
+        p.healUntil = 0; dirty = true
+        val dur = if (kind == "flash") PlayerRules.FLASH_WHITEOUT_MS else PlayerRules.SMOKE_CLOUD_MS
+        return listOf(
+            ack(p, msg, true, "thrown", now, "flash" to p.flashbangs, "smoke" to p.smokes),
+            Outbound(Proto.ALL, Message.of(Proto.GEAR_FX, "a" to p.id, "v" to -1, "kind" to kind, "dur" to dur))
+        )
+    }
+
     private fun handleMedical(p: PlayerState, msg: Message, now: Long): List<Outbound> {
         gate(p, msg, now)?.let { return listOf(ack(p, msg, false, it, now)) }
         if (p.sprinting) return listOf(ack(p, msg, false, "sprinting", now))
@@ -487,7 +506,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
                 if (!p.alive && p.respawnAt > 0 && now >= p.respawnAt && p.connected) {
                     p.alive = true; p.hp = PlayerRules.MAX_HP; p.shield = PlayerRules.START_SHIELD
                     p.ammo[0] = weapon(p.primary).magazine; p.ammo[1] = weapon(WeaponCatalog.SIDEARM_ID).magazine
-                    p.grenades = PlayerRules.START_GRENADES; p.medical = PlayerRules.START_MEDICAL
+                    p.grenades = PlayerRules.START_GRENADES; p.medical = PlayerRules.START_MEDICAL; p.flashbangs = PlayerRules.START_FLASH; p.smokes = PlayerRules.START_SMOKE
                     p.stamina = PlayerRules.STAMINA_MAX; p.sprinting = false; p.healUntil = 0
                     p.invulnUntil = now + PlayerRules.RESPAWN_INVULN_MS
                     p.respawnAt = 0
@@ -530,7 +549,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
             if (p.visualConsent) flags = flags or 16
             if (p.sprinting) flags = flags or 32
             if (p.healUntil > now) flags = flags or 64
-            f["p$i"] = "${p.id},${p.team},${p.hp},${p.shield},${p.ammo[0]},${p.ammo[1]},${p.activeSlot},${p.kills},${p.deaths},${p.assists},$flags,${p.grenades},${p.medical},${p.stamina.toInt()}"
+            f["p$i"] = "${p.id},${p.team},${p.hp},${p.shield},${p.ammo[0]},${p.ammo[1]},${p.activeSlot},${p.kills},${p.deaths},${p.assists},$flags,${p.grenades},${p.medical},${p.stamina.toInt()},${p.flashbangs},${p.smokes}"
             f["n$i"] = p.name
             f["w$i"] = p.primary
             i++

@@ -69,7 +69,7 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
         drawScoreToast(c, W, H)
         if (sprinting) label(c, "SPRINTING — Fire/ADS disabled • stamina ${me?.stamina ?: 0}", W / 2f, H - 86f * d, Ui.YELLOW, 13f, Paint.Align.CENTER, 170)
         else if (me?.healing == true) label(c, "HEALING… do not fire", W / 2f, H - 86f * d, Ui.GREEN, 13f, Paint.Align.CENTER, 170)
-        else if (adsHeld) label(c, "ADS", W / 2f, H - 86f * d, Ui.TEXT, 12f, Paint.Align.CENTER, 140)
+        else if (adsHeld) label(c, "AIM", W / 2f, H - 86f * d, Ui.TEXT, 12f, Paint.Align.CENTER, 140)
         if (me != null && !me.alive && v.phase == Phase.RUNNING) {
             fill.color = 0x66AA0000
             c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), fill)
@@ -77,6 +77,7 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
             val s = if (v.settings.respawnSec > 0) "Respawn in ${max(0L, (v.respawnMs - (System.currentTimeMillis() - v.recvMs)) / 1000 + 1)} s" else "No respawn this match"
             label(c, s, W / 2f, H * 0.42f + pt(34f), Ui.TEXT, 16f, Paint.Align.CENTER)
         }
+        drawGearFx(c, W, H, now)
         if (now < rt.damageFlashUntil) drawDamageVignette(c, W, H, 1f)
         else if (me != null && me.alive && me.hp in 1..30 && profile.effectsLevel > 0) {
             val pulse = 0.45f + 0.30f * sin(now / 180.0).toFloat()
@@ -86,6 +87,31 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
         if (prefs.showDiag) drawDiag(c, v)
     }
 
+    /** Milestone P: thrown gear arc, flash whiteout and blue smoke cloud (original presentation). */
+    private fun drawGearFx(c: Canvas, W: Int, H: Int, now: Long) {
+        val thrown = now - rt.gearThrownAt
+        if (thrown in 0..900) {
+            val (fx, fy, fs) = ThrowArc.point(thrown / 900f)
+            val x = W * (0.62f - 0.12f * fx); val y = H * (0.78f - 0.48f * fy)
+            fill.color = when (rt.gearKind) { "flash" -> 0xFFFFE9A8.toInt(); "smoke" -> 0xFF7FC4FF.toInt(); else -> 0xFF9BE15D.toInt() }
+            c.drawCircle(x, y, 16f * d * fs, fill)
+            stroke.color = 0xAAFFFFFF.toInt(); c.drawCircle(x, y, 22f * d * fs, stroke)
+        }
+        if (now < rt.smokeUntil) {
+            val remain = (rt.smokeUntil - now).toFloat() / PlayerRules.SMOKE_CLOUD_MS
+            for (i in 0 until 26) {
+                val seed = i * 73 % 100 / 100f; val seed2 = i * 37 % 100 / 100f
+                fill.color = ((90 * remain).toInt().coerceIn(0,90) shl 24) or 0x3A7BD5
+                c.drawCircle(W * (0.18f + 0.64f * seed), H * (0.30f + 0.45f * seed2), (46f + 38f * seed2) * d, fill)
+            }
+            label(c, "SMOKE", W/2f, H*0.24f, Ui.BLUE, 15f, Paint.Align.CENTER, 150)
+        }
+        if (now < rt.flashUntil) {
+            val remain = (rt.flashUntil - now).toFloat() / PlayerRules.FLASH_WHITEOUT_MS
+            fill.color = ((235 * remain).toInt().coerceIn(0,235) shl 24) or 0xFFFFFF
+            c.drawRect(0f,0f,W.toFloat(),H.toFloat(),fill)
+        }
+    }
     /** Milestone M cinematic grade over the camera: vignette, edge glow and fine animated grain. */
     private fun drawMaximumGrade(c: Canvas, W: Int, H: Int, now: Long) {
         fill.shader = RadialGradient(W / 2f, H / 2f, max(W, H) * 0.72f,

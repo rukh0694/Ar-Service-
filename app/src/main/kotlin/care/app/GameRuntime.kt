@@ -50,6 +50,10 @@ class GameRuntime(
     @Volatile var hitFlashUntil = 0L
     @Volatile var damageFlashUntil = 0L
     @Volatile var fireFlashUntil = 0L
+    @Volatile var flashUntil = 0L
+    @Volatile var smokeUntil = 0L
+    @Volatile var gearThrownAt = 0L
+    @Volatile var gearKind = ""
     @Volatile var message = ""
     @Volatile var messageUntil = 0L
 
@@ -232,8 +236,8 @@ class GameRuntime(
         val inRange = pick != null && pick.distM <= cap * 1.02
         link.fire(mirror.weapon.slot, if (inRange) pick!!.markerId else -1, pick?.distM ?: 0.0, pick?.confidence ?: Confidence.LOST)
         fireFlashUntil = SystemClock.elapsedRealtime() + 90
-        vibrate(when (w.id) { "sniper" -> 70; "shotgun" -> 60; "pistol" -> 28; else -> 22 })
-        audio?.fire(w.id)
+        vibrate(when (w.family) { "sniper" -> 70; "shotgun" -> 60; "pistol" -> 28; else -> 22 })
+        audio?.fire(w.family)
         return true
     }
 
@@ -242,7 +246,7 @@ class GameRuntime(
         val before = mirror.weapon.reloadUntil
         mirror.weapon.onReload(now, currentWeapon())
         if (mirror.weapon.reloadUntil == before) return false
-        audio?.reload(currentWeapon().id)
+        audio?.reload(currentWeapon().family)
         link.reload()
         return true
     }
@@ -250,7 +254,7 @@ class GameRuntime(
     fun switchWeapon() {
         val slot = 1 - mirror.weapon.slot
         mirror.weapon.slot = slot
-        audio?.switchWeapon(currentWeapon().id)
+        audio?.switchWeapon(currentWeapon().family)
         link.switchSlot(slot)
     }
 
@@ -266,12 +270,21 @@ class GameRuntime(
         }
         if (pick == null) { toast("No identified target for grenade"); return false }
         link.grenade(pick.markerId, pick.distM, pick.confidence)
-        toast("Grenade thrown!")
+        gearThrownAt = SystemClock.elapsedRealtime(); gearKind = "grenade"; toast("Grenade thrown!")
         audio?.grenadeThrow()
         vibrate(60)
         return true
     }
 
+    /** Milestone P flash/smoke throw (host validates count/cooldown, broadcasts effect). */
+    fun gear(kind: String): Boolean {
+        val v = mirror.view ?: return false; val me = v.player(link.myId) ?: return false
+        if (v.phase != Phase.RUNNING || !me.alive) return false
+        if (kind == "flash" && me.flashbangs <= 0) { toast("No flashbangs left"); audio?.empty(); return false }
+        if (kind == "smoke" && me.smokes <= 0) { toast("No smoke left"); audio?.empty(); return false }
+        link.gear(kind); gearThrownAt = SystemClock.elapsedRealtime(); gearKind = kind
+        toast(if (kind == "flash") "Flashbang thrown!" else "Smoke thrown!"); audio?.grenadeThrow(); vibrate(50); return true
+    }
     fun medical(): Boolean {
         val v = mirror.view ?: return false
         val me = v.player(link.myId) ?: return false
@@ -285,7 +298,7 @@ class GameRuntime(
     }
 
     fun adsSound(on: Boolean) { audio?.ads(on) }
-    fun inspectSound() { audio?.inspect(currentWeapon().id) }
+    fun inspectSound() { audio?.inspect(currentWeapon().family) }
 
     fun sprint(on: Boolean) { link.sprint(on) }
 
@@ -310,6 +323,7 @@ class GameRuntime(
             when (e.kind) {
                 "HIT" -> if (e.victim == link.myId) { damageFlashUntil = SystemClock.elapsedRealtime() + 250; vibrate(90) }
                     else if (e.actor == link.myId) { hitFlashUntil = SystemClock.elapsedRealtime() + 250; audio?.hit() }
+                "GEARFX" -> { audio?.grenadeBoom(); if (e.text.contains("flash")) flashUntil = SystemClock.elapsedRealtime() + PlayerRules.FLASH_WHITEOUT_MS else smokeUntil = SystemClock.elapsedRealtime() + PlayerRules.SMOKE_CLOUD_MS }
                 "BOOM" -> { audio?.grenadeBoom(); if (e.victim == link.myId) { damageFlashUntil = SystemClock.elapsedRealtime() + 350; vibrate(200) } }
                 "HEAL" -> if (e.actor == link.myId) { audio?.heal(); toast("Healed") }
                 "ELIM" -> if (e.victim == link.myId) { vibrate(400); toast("You were eliminated") } else if (e.actor == link.myId) { toast("Elimination!"); audio?.elim() }

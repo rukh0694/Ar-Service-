@@ -54,7 +54,7 @@ object WeaponAnimations {
     )
 
     val all: List<WeaponAnimationProfile> = listOf(rifle, sniper, pistol, shotgun)
-    fun get(weaponId: String): WeaponAnimationProfile = all.firstOrNull { it.weaponId == weaponId } ?: rifle
+    fun get(weaponId: String): WeaponAnimationProfile = all.firstOrNull { it.weaponId == weaponId } ?: all.firstOrNull { it.weaponId == WeaponCatalog.get(weaponId).family } ?: rifle
 
     /** Smoothstep easing used by reload/draw/ADS phase animation. */
     fun smooth(t: Float): Float {

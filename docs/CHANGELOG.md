@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.6.0-p - Milestone P: Light Wars-style experience overhaul (2026-12-25)
+- Original CARE home/squad-room/matchmaking/armory/gunsmith/gear/podium presentation.
+- 12 original blasters across pistol/SMG/rifle/marksman/sniper/shotgun/LMG with rarity,
+  fire mode and optic zoom; original 4 weapon stats preserved.
+- AIM/FIRE HUD naming, optic-based SCOPE zoom, Armory Rules Even Footing.
+- Host-validated flashbang (whiteout) and smoke (blue cloud) plus existing grenade;
+  long-press GEAR cycles throwable; throw-arc animation.
+- XP/level/title/C-Coins progression stored locally; podium top 3 with weapons.
+- Size: WebP 2048 textures instead of 4096 PNG; arm64-only packaging.
+- Protocol bumped to 3 (gear messages + snapshot gear counts). Phone verification pending.
+
 ## 2.5.0-o - Milestone O: Visual ID replaces facial recognition (2026-12-25)
 - Removed the complete facial-recognition system: implementation, YuNet/SFace models,
   enrollment screens, stored templates, protocol fields and obsolete tests/docs.

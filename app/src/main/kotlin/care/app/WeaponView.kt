@@ -378,10 +378,10 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uEnvironment"), 4)
         GLES20.glUniform1i(GLES20.glGetUniformLocation(program, "uEffects"), 5)
         fallbackTex = createFallbackTexture()
-        materialAlbedoTex = loadTexture("graphics/material_albedo_rough.png", extraSample = 2)
-        materialNormalTex = loadTexture("graphics/material_normal_metal_ao.png", extraSample = 2)
-        environmentTex = loadTexture("graphics/environment.png", extraSample = 2)
-        effectsTex = loadTexture("graphics/effects.png", extraSample = 2)
+        materialAlbedoTex = loadTexture("graphics/material_albedo_rough.webp", extraSample = 2)
+        materialNormalTex = loadTexture("graphics/material_normal_metal_ao.webp", extraSample = 2)
+        environmentTex = loadTexture("graphics/environment.webp", extraSample = 2)
+        effectsTex = loadTexture("graphics/effects.webp", extraSample = 2)
         weaponAlbedoTex = 0; weaponNormalTex = 0; textureWeaponId = null
         currentModel = null // force mesh rebuild after context recreation
     }
@@ -530,10 +530,10 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
 
 
     private fun textureSampleSize(): Int = when {
-        effectsLevel >= 4 -> 2   // 4096 px source -> 2048 px on GPU
-        effectsLevel == 3 -> 4   // -> 1024 px
-        effectsLevel == 2 -> 8   // -> 512 px
-        effectsLevel == 1 -> 16  // -> 256 px
+        effectsLevel >= 4 -> 1   // 2048 px WebP source -> 2048 px on GPU (Milestone P)
+        effectsLevel == 3 -> 2   // -> 1024 px
+        effectsLevel == 2 -> 4   // -> 512 px
+        effectsLevel == 1 -> 8   // -> 256 px
         else -> 0
     }
 
@@ -594,11 +594,11 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
         if (textureWeaponId == weaponId) return
         deleteTexture(weaponAlbedoTex); deleteTexture(weaponNormalTex)
         val skinSuffix = when (skinId) { "carbon" -> "_carbon"; "desert" -> "_desert"; else -> "" }
-        weaponAlbedoTex = loadTexture("graphics/${weaponId}_albedo_rough${skinSuffix}.png")
+        weaponAlbedoTex = loadTexture("graphics/${weaponId}_albedo_rough${skinSuffix}.webp")
         if (weaponAlbedoTex == 0 && skinSuffix.isNotEmpty()) {
-            weaponAlbedoTex = loadTexture("graphics/${weaponId}_albedo_rough.png")
+            weaponAlbedoTex = loadTexture("graphics/${weaponId}_albedo_rough.webp")
         }
-        weaponNormalTex = loadTexture("graphics/${weaponId}_normal_metal_ao.png")
+        weaponNormalTex = loadTexture("graphics/${weaponId}_normal_metal_ao.webp")
         textureWeaponId = weaponId
     }
 

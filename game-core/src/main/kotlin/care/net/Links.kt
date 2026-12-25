@@ -52,6 +52,7 @@ abstract class BaseLink {
     fun switchSlot(slot: Int) = send(Message.of(Proto.SWITCH, "seq" to nextSeq(), "ts" to ts(), "slot" to slot))
     fun grenade(target: Int, distM: Double, conf: Confidence) = send(Message.of(Proto.GRENADE,
         "seq" to nextSeq(), "ts" to ts(), "target" to target, "d10" to (distM * 10).roundToInt(), "conf" to conf.level))
+    fun gear(kind: String) = send(Message.of(Proto.GEAR, "seq" to nextSeq(), "ts" to ts(), "kind" to kind))
     fun medical() = send(Message.of(Proto.MEDICAL, "seq" to nextSeq(), "ts" to ts()))
     fun sprint(on: Boolean) = send(Message.of(Proto.SPRINT, "seq" to nextSeq(), "ts" to ts(), "on" to on))
     fun lobby(vararg kv: Pair<String, Any>) = send(Message.of(Proto.LOBBY, *kv))

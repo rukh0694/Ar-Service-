@@ -188,7 +188,14 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
         // Utility buttons are individually positionable in the HUD editor.
         addControl(controlButton("reload").apply { setOnClickListener { rt.reload() } })
         addControl(controlButton("grenade").apply {
-            setOnClickListener { if (rt.grenade()) weaponView.onGrenade() }
+            setOnClickListener {
+                val ok = when (prefs.gearChoice) { "flash" -> rt.gear("flash"); "smoke" -> rt.gear("smoke"); else -> rt.grenade() }
+                if (ok) weaponView.onGrenade()
+            }
+            setOnLongClickListener {
+                prefs.gearChoice = when (prefs.gearChoice) { "grenade" -> "flash"; "flash" -> "smoke"; else -> "grenade" }
+                act.toast("Gear: ${prefs.gearChoice.uppercase()} (long-press GEAR to change)"); refreshControls(); true
+            }
         })
         addControl(controlButton("medical").apply {
             setOnClickListener { if (rt.medical()) weaponView.onMedical() }
@@ -214,17 +221,16 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
     }
 
     private fun setScope(on: Boolean) {
-        if (on && rt.currentWeapon().id != "sniper") {
-            act.toast("Scope is only fitted on the sniper")
-            return
-        }
+        val even = link.mirror.view?.settings?.evenFooting == true
+        val opticZoom = if (even) rt.currentWeapon().opticZoom else maxOf(rt.currentWeapon().opticZoom, AttachmentCatalog.get(prefs.attachment("Optic")).zoom)
+        if (on && opticZoom <= 1f) { act.toast("Fit a 2x/4x/6x optic in Armory for SCOPE zoom; AIM still works"); return }
         scopeOn = on
-        val zoom = if (on) 3f else 1f
+        val zoom = if (on) opticZoom else 1f
         preview.scaleX = zoom
         preview.scaleY = zoom
         overlay.scopeZoom = zoom
         weaponView.visibility = if (on) android.view.View.INVISIBLE else android.view.View.VISIBLE
-        controls["scope"]?.text = if (on) "SCOPE\n3x" else "SCOPE"
+        controls["scope"]?.text = if (on) "SCOPE\n${zoom.toInt()}x" else "SCOPE"
         if (on) setAds(false)
     }
 
@@ -290,11 +296,12 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
         setCtl("run", alive)
         setCtl("reload", alive)
         setCtl("swap", alive)
-        setCtl("scope", alive && rt.currentWeapon().id == "sniper")
+        setCtl("scope", alive)
         // Milestone G: live counts from host snapshot
-        setCtl("grenade", alive && !sprinting && (me?.grenades ?: 0) > 0)
+        val gearCount = when (prefs.gearChoice) { "flash" -> me?.flashbangs ?: 0; "smoke" -> me?.smokes ?: 0; else -> me?.grenades ?: 0 }
+        setCtl("grenade", alive && !sprinting && gearCount > 0)
         setCtl("medical", alive && !sprinting && (me?.medical ?: 0) > 0 && me?.healing != true)
-        controls["grenade"]?.text = "GRENADE\n${me?.grenades ?: 0}"
+        controls["grenade"]?.text = "${prefs.gearChoice.uppercase()}\n$gearCount"
         controls["medical"]?.text = if (me?.healing == true) "HEALING…" else "MEDICAL\n${me?.medical ?: 0}"
         controls["run"]?.text = if (sprinting) "RUN\n${me?.stamina ?: 0}" else "RUN"
         // Milestone E: keep the 3D weapon tied to real weapon state
@@ -302,8 +309,8 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
             lastDamageFlash = rt.damageFlashUntil
             weaponView.onDamage()
         }
-        weaponView.setWeapon(rt.currentWeapon().id)
-        if (scopeOn && rt.currentWeapon().id != "sniper") setScope(false)
+        weaponView.setWeapon(rt.currentWeapon().family)
+        
         weaponView.setReloading(rt.mirror.weapon.reloadUntil, rt.currentWeapon().reloadMs)
         if (!alive && sprinting) setSprinting(false)
         if (!alive && adsHeld) setAds(false)

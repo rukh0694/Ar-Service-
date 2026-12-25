@@ -66,6 +66,11 @@ class Prefs(ctx: Context) {
     var lastIp: String
         get() = sp.getString("lastip", "") ?: ""
         set(v) = sp.edit().putString("lastip", v).apply()
+    var xp: Int get() = sp.getInt("xp",0); set(v)=sp.edit().putInt("xp",v).apply()
+    var coins: Int get() = sp.getInt("coins",120); set(v)=sp.edit().putInt("coins",v).apply()
+    var gearChoice: String get() = sp.getString("gear","grenade")?:"grenade"; set(v)=sp.edit().putString("gear",v).apply()
+    fun attachment(slot:String):String = sp.getString("att_$slot", when(slot){"Optic"->"optic_holo";"Muzzle"->"muzzle_brake";"Magazine"->"mag_fast";"Grip"->"grip_slim";"Stock"->"stock_light";else->"laser_cyan"})?:"optic_holo"
+    fun setAttachment(slot:String,id:String)=sp.edit().putString("att_$slot",id).apply()
     var markerCm: Int
         get() = sp.getInt("markercm", 30)
         set(v) = sp.edit().putInt("markercm", v).apply()

@@ -14,7 +14,9 @@ class PlayerView(
     val medical: Int = PlayerRules.START_MEDICAL,
     val stamina: Int = 100,
     val sprinting: Boolean = false,
-    val healing: Boolean = false
+    val healing: Boolean = false,
+    val flashbangs: Int = PlayerRules.START_FLASH,
+    val smokes: Int = PlayerRules.START_SMOKE
 )
 
 class FeedEvent(val timeMs: Long, val kind: String, val text: String, val actor: Int = -1, val victim: Int = -1, val dmg: Int = 0)
@@ -106,6 +108,7 @@ class ClientMirror(private val clock: () -> Long) {
             }
             Proto.INFO -> push(FeedEvent(now, "INFO", msg.str("text")))
             Proto.BOOM -> push(FeedEvent(now, "BOOM", "${nameOf(msg.int("a"))} grenade hit ${nameOf(msg.int("v"))} (-${msg.int("dmg")})", msg.int("a"), msg.int("v"), msg.int("dmg")))
+            Proto.GEAR_FX -> push(FeedEvent(now, "GEARFX", "${nameOf(msg.int("a"))} threw ${msg.str("kind")}", msg.int("a"), msg.int("v"), 0))
             Proto.HEAL -> push(FeedEvent(now, "HEAL", "${nameOf(msg.int("p"))} healed +${msg.int("amt")}", msg.int("p")))
         }
     }
@@ -129,7 +132,9 @@ class ClientMirror(private val clock: () -> Long) {
                     if (p.size > 11) p[11].toInt() else PlayerRules.START_GRENADES,
                     if (p.size > 12) p[12].toInt() else PlayerRules.START_MEDICAL,
                     if (p.size > 13) p[13].toInt() else 100,
-                    flags and 32 != 0, flags and 64 != 0
+                    flags and 32 != 0, flags and 64 != 0,
+                    if (p.size > 14) p[14].toInt() else PlayerRules.START_FLASH,
+                    if (p.size > 15) p[15].toInt() else PlayerRules.START_SMOKE
                 ))
             }
             val scores = HashMap<Int, Int>()

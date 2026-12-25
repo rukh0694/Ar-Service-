@@ -26,28 +26,72 @@ fun MainActivity.showSafety(first: Boolean = false) {
     setScreen("safety", root)
 }
 
+
 fun MainActivity.showMenu() {
-    val (root, c) = Ui.page(this, "Main Menu", "Offline AR multiplayer • ${caps.model}", prefs.largeText)
+    val (root, c) = Ui.page(this, "CARE", "Real-room AR laser tag • offline • ${caps.model}", prefs.largeText)
+    val level = Progression.levelForXp(prefs.xp)
+    val hero = Ui.card(this)
+    hero.addView(Ui.tv(this, prefs.playerName, 24f, Ui.TEXT, true))
+    hero.addView(Ui.note(this, "Level $level • ${Progression.title(level)} • ${prefs.xp} XP • ${prefs.coins} C-Coins", Ui.ACCENT))
+    val w = WeaponCatalog.get(prefs.weapon)
+    hero.addView(Ui.note(this, "Equipped: ${w.name} (${w.rarity}) • ${AttachmentCatalog.get(prefs.attachment("Optic")).name} • Gear: ${prefs.gearChoice.uppercase()}", Ui.TEXT))
+    hero.addView(Ui.btn(this, "▶  PLAY", true, true) { showPlay() }, Ui.lp(top = 10))
+    val row1 = Ui.row(this)
+    row1.addView(Ui.btn(this, "FREE FOR ALL") { showCreatePreset(MatchMode.FFA) }, Ui.lp(0, Ui.WRAP, 0, 1f))
+    row1.addView(Ui.btn(this, "TEAMS 3v3") { showCreatePreset(MatchMode.SQUAD) }, Ui.lp(0, Ui.WRAP, 0, 1f).also { it.leftMargin = Ui.dp(8) })
+    hero.addView(row1, Ui.lp(top = 8))
+    hero.addView(Ui.btn(this, "JOIN SQUAD  •  enter 4-letter code") { showJoin() }, Ui.lp(top = 8))
+    c.addView(hero, Ui.lp(top = 8))
     fun item(title: String, sub: String, onClick: () -> Unit) {
-        val b = Ui.btn(this, "$title\n$sub") { onClick() }
-        b.textAlignment = View.TEXT_ALIGNMENT_VIEW_START
-        c.addView(b, Ui.lp(top = 10))
+        val b = Ui.btn(this, "$title\n$sub") { onClick() }; b.textAlignment = View.TEXT_ALIGNMENT_VIEW_START; c.addView(b, Ui.lp(top = 10))
     }
-    item("PLAY", "Create or join an offline match") { showPlay() }
-    item("LOADOUT", "Primary weapon") { showLoadout() }
-    item("MARKERS", "Your player marker to show or print") { showMarker(session?.link?.myId?.takeIf { it >= 0 } ?: 0) }
-    item("SETTINGS", "Graphics, controls, accessibility, diagnostics") { showSettings() }
-    item("DEVICE CHECK", "Camera, sensors, network, performance") { showDeviceCheck() }
-    item("FEATURE STATUS", "What is implemented, partial or not verified") { showFeatureStatus() }
-    item("SAFETY & PRIVACY", "Play-safe reminder") { showSafety() }
+    item("ARMORY", "12 original blasters • rarity • stats") { showLoadout() }
+    item("GUNSMITH", "Optic, muzzle, magazine, grip, stock, tactical") { showGunsmith() }
+    item("GEAR", "Grenade / Flashbang / Smoke selection") { showGear() }
+    item("MARKERS", "Temporary comparison mode marker") { showMarker(session?.link?.myId?.takeIf { it >= 0 } ?: 0) }
+    item("SETTINGS", "Graphics, HUD editor, controls, diagnostics") { showSettings() }
+    item("DEVICE CHECK", "Camera, Visual ID model, sensors, network") { showDeviceCheck() }
+    item("FEATURE STATUS", "Honest implemented / not-verified status") { showFeatureStatus() }
+    item("SAFETY & PRIVACY", "Private space, consent, on-device Visual ID") { showSafety() }
     val hist = prefs.history()
     if (hist.isNotEmpty()) {
-        val card = Ui.card(this)
-        card.addView(Ui.tv(this, "Recent matches", 15f, Ui.ACCENT, true))
-        for (h in hist.take(5)) card.addView(Ui.note(this, h))
-        c.addView(card, Ui.lp(top = 16))
+        val card = Ui.card(this); card.addView(Ui.tv(this, "Recent matches", 15f, Ui.ACCENT, true))
+        for (h in hist.take(5)) card.addView(Ui.note(this, h)); c.addView(card, Ui.lp(top = 16))
     }
     setScreen("menu", root)
+}
+
+fun MainActivity.showGear() {
+    val (root, c) = Ui.page(this, "Gear", "Long-press GEAR in match to cycle", prefs.largeText) { showMenu() }
+    for ((id, title, note) in listOf(
+        Triple("grenade", "Grenade x2", "Host-validated blast damage on identified target."),
+        Triple("flash", "Flashbang x1", "Whiteout effect broadcast to every phone. No damage."),
+        Triple("smoke", "Smoke x1", "Blue smoke cloud blocks sight for reload/escape. No damage."))) {
+        val card = Ui.card(this)
+        card.addView(Ui.tv(this, title + if (prefs.gearChoice == id) "  ✓ selected" else "", 17f, if (prefs.gearChoice == id) Ui.ACCENT else Ui.TEXT, true))
+        card.addView(Ui.note(this, note))
+        card.addView(Ui.btn(this, if (prefs.gearChoice == id) "Selected" else "Select", prefs.gearChoice != id) { prefs.gearChoice = id; showGear() }, Ui.lp(top = 6))
+        c.addView(card, Ui.lp(top = 8))
+    }
+    setScreen("gear", root)
+}
+
+fun MainActivity.showGunsmith() {
+    val (root, c) = Ui.page(this, "Gunsmith", "Original CARE attachments • Even Footing can disable optic advantage", prefs.largeText) { if (session != null) showLobby() else showMenu() }
+    val w = WeaponCatalog.get(prefs.weapon)
+    c.addView(Ui.note(this, "Building: ${w.name} • ${w.fireMode} • mag ${w.magazine} • damage ${w.damage} • optic ${w.opticZoom.toInt()}x base"), Ui.lp())
+    for (slot in AttachmentCatalog.slots) {
+        val card = Ui.card(this); card.addView(Ui.tv(this, slot.uppercase(), 15f, Ui.ACCENT, true))
+        for (a in AttachmentCatalog.bySlot(slot)) {
+            val sel = prefs.attachment(slot) == a.id
+            card.addView(Ui.btn(this, "${a.name}${if (sel) " ✓" else ""}\n${a.note}", !sel, sel) { prefs.setAttachment(slot, a.id); showGunsmith() }, Ui.lp(top = 6))
+        }
+        c.addView(card, Ui.lp(top = 10))
+    }
+    c.addView(Ui.btn(this, "Weapon skin: ${prefs.weaponSkin}") {
+        prefs.weaponSkin = when (prefs.weaponSkin) { "standard" -> "carbon"; "carbon" -> "desert"; else -> "standard" }; showGunsmith()
+    }, Ui.lp(top = 12))
+    setScreen("gunsmith", root)
 }
 
 fun MainActivity.showFeatureStatus() {
@@ -116,27 +160,21 @@ fun MainActivity.shareReport() {
     startActivity(Intent.createChooser(i, "Share support report"))
 }
 
+
 fun MainActivity.showLoadout() {
-    val (root, c) = Ui.page(this, "Loadout", "Fictional game balance - not real weapon data", prefs.largeText) { if (session != null) showLobby() else showMenu() }
-    c.addView(Ui.tv(this, "Primary weapon (a pistol is always your sidearm)", 14f, Ui.ACCENT, true))
+    val (root, c) = Ui.page(this, "Armory", "12 original CARE blasters • P-9 Spark sidearm always carried", prefs.largeText) { if (session != null) showLobby() else showMenu() }
     for (w in WeaponCatalog.all) {
         val sel = prefs.weapon == w.id
         val card = Ui.card(this)
-        card.addView(Ui.tv(this, w.name + if (sel) "  ✓ selected" else "", 16f, if (sel) Ui.ACCENT else Ui.TEXT, true))
-        card.addView(Ui.note(this, "${w.role}\nRange ${w.maxRange.toInt()} m • damage ${w.damage} (full to ${(w.maxRange * w.falloffStart).toInt()} m, ${(w.minDamageFraction * 100).toInt()}% at max) • mag ${w.magazine} • reload ${w.reloadMs / 1000.0}s • fire every ${w.fireIntervalMs} ms"))
-        card.addView(Ui.btn(this, if (sel) "Selected" else "Select", !sel) { prefs.weapon = w.id; session?.sendLoadout(); showLoadout() }, Ui.lp(top = 6))
+        card.addView(Ui.tv(this, "${w.name}  •  ${w.rarity}" + if (sel) "  ✓ equipped" else "", 17f, if (sel) Ui.ACCENT else Ui.TEXT, true))
+        card.addView(Ui.note(this, "${w.role} • ${w.fireMode}\nDamage ${w.damage} • Mag ${w.magazine} • Reload ${w.reloadMs / 1000.0}s • Range ${w.maxRange.toInt()}m • Optic ${w.opticZoom.toInt()}x"))
+        // stat bars (presentation only; host uses the same catalog numbers)
+        fun bar(label: String, frac: Float) = "$label ${"█".repeat((frac.coerceIn(0f,1f)*10).toInt())}${"░".repeat(10-(frac.coerceIn(0f,1f)*10).toInt())}"
+        card.addView(Ui.note(this, bar("DMG", w.damage/100f) + "\n" + bar("RATE", (1200f/w.fireIntervalMs)/12f) + "\n" + bar("MAG ", w.magazine/46f), Ui.TEXT))
+        card.addView(Ui.btn(this, if (sel) "Equipped" else "Equip", !sel, sel) { prefs.weapon = w.id; session?.sendLoadout(); showLoadout() }, Ui.lp(top = 6))
         c.addView(card, Ui.lp(top = 8))
     }
-    val skinCard = Ui.card(this)
-    skinCard.addView(Ui.tv(this, "Weapon skin (Milestone M)", 15f, Ui.ACCENT, true))
-    skinCard.addView(Ui.note(this, "Original 4K skin textures. Standard, Carbon Black and Desert Storm change weapon appearance only; damage and hit rules never change."))
-    val skinRow = Ui.row(this)
-    for ((id, label) in listOf("standard" to "Standard", "carbon" to "Carbon", "desert" to "Desert")) {
-        skinRow.addView(Ui.btn(this, label, true, prefs.weaponSkin == id) { prefs.weaponSkin = id; showLoadout() },
-            Ui.lp(0, Ui.WRAP, 0, 1f).also { it.rightMargin = Ui.dp(4) })
-    }
-    skinCard.addView(skinRow, Ui.lp(top = 6))
-    c.addView(skinCard, Ui.lp(top = 12))
+    c.addView(Ui.btn(this, "Open Gunsmith", true, true) { showGunsmith() }, Ui.lp(top = 12))
     setScreen("loadout", root)
 }
 

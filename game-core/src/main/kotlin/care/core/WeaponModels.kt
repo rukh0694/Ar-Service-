@@ -385,5 +385,5 @@ object WeaponModels {
     ) + shotgunDetails(), sightY = 0.045f, hasOptic = false, recoil = 1.9f, muzzleY = 0.018f, muzzleZ = -0.78f)
 
     val all: List<WeaponModel> = listOf(rifle, sniper, pistol, shotgun)
-    fun get(weaponId: String): WeaponModel = all.firstOrNull { it.weaponId == weaponId } ?: rifle
+    fun get(weaponId: String): WeaponModel = all.firstOrNull { it.weaponId == weaponId } ?: all.firstOrNull { it.weaponId == WeaponCatalog.get(weaponId).family } ?: rifle
 }
