@@ -36,7 +36,7 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
     private val preview = PreviewView(act).apply { scaleType = PreviewView.ScaleType.FILL_CENTER }
     private val rt = GameRuntime(act, preview, link, prefs, profile)
     private val overlay = ArOverlayView(act, rt, prefs, profile)
-    private val weaponView = WeaponView(act, profile, prefs.weaponSkin)
+    private val weaponView = WeaponView(act, profile, prefs.weaponSkin, AttachmentCatalog.slots.map { prefs.attachment(it) })
     private val controls = HashMap<String, Button>()
     private var running = false
     private var autoFire = false
@@ -309,7 +309,8 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
             lastDamageFlash = rt.damageFlashUntil
             weaponView.onDamage()
         }
-        weaponView.setWeapon(rt.currentWeapon().family)
+        weaponView.setWeapon(rt.currentWeapon().id)
+        weaponView.setAmmoState(rt.mirror.weapon.ammo.getOrElse(rt.mirror.weapon.slot){0}, rt.currentWeapon().magazine)
         
         weaponView.setReloading(rt.mirror.weapon.reloadUntil, rt.currentWeapon().reloadMs)
         if (!alive && sprinting) setSprinting(false)

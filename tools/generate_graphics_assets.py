@@ -147,11 +147,17 @@ def draw_weapon_markings(img: Image.Image, weapon: str, accent: tuple[int, int, 
 
 
 def make_weapon_maps(out: Path, weapon: str, cfg: dict, size: int, skin: str = "standard", write_normal: bool = True) -> None:
-    seed = int(cfg["seed"]) + (0 if skin == "standard" else 10007 if skin == "carbon" else 20011)
+    seed = int(cfg["seed"]) + {"standard":0,"carbon":10007,"desert":20011,"arctic":30011,"neon":40009,"gilded":50021}.get(skin,0)
     if skin == "carbon":
         cfg = dict(cfg, base=(18, 22, 28), dark=(5, 7, 10), accent=(34, 230, 255), warm=(255, 90, 40))
     elif skin == "desert":
         cfg = dict(cfg, base=(132, 104, 70), dark=(62, 48, 34), accent=(255, 150, 48), warm=(255, 220, 130))
+    elif skin == "arctic":
+        cfg = dict(cfg, base=(196, 214, 226), dark=(84, 104, 122), accent=(80, 220, 255), warm=(255, 255, 255))
+    elif skin == "neon":
+        cfg = dict(cfg, base=(24, 18, 44), dark=(8, 6, 20), accent=(255, 45, 190), warm=(40, 255, 220))
+    elif skin == "gilded":
+        cfg = dict(cfg, base=(150, 112, 42), dark=(58, 42, 18), accent=(255, 211, 92), warm=(255, 240, 180))
     base = np.array(cfg["base"], dtype=np.float32)
     dark = np.array(cfg["dark"], dtype=np.float32)
     accent = np.array(cfg["accent"], dtype=np.float32)
@@ -379,16 +385,19 @@ def main() -> None:
     expected = []
     for weapon in WEAPONS:
         expected += [f"{weapon}_albedo_rough.webp", f"{weapon}_albedo_rough_carbon.webp",
-                     f"{weapon}_albedo_rough_desert.webp", f"{weapon}_normal_metal_ao.webp"]
+                     f"{weapon}_albedo_rough_desert.webp", f"{weapon}_albedo_rough_arctic.webp", f"{weapon}_albedo_rough_neon.webp", f"{weapon}_albedo_rough_gilded.webp", f"{weapon}_normal_metal_ao.webp"]
     expected += ["material_albedo_rough.webp", "material_normal_metal_ao.webp", "environment.webp", "effects.webp", "menu_background.webp"]
     if not args.force and all((out / name).exists() and (out / name).stat().st_size > 100_000 for name in expected):
         print(f"Graphics assets already present in {out}; use --force to regenerate.")
         return
     for weapon, cfg in WEAPONS.items():
-        print(f"Generating {weapon} {args.size}px standard/carbon/desert maps...")
+        print(f"Generating {weapon} {args.size}px standard/carbon/desert/arctic/neon/gilded maps...")
         make_weapon_maps(out, weapon, cfg, args.size, skin="standard", write_normal=True)
         make_weapon_maps(out, weapon, cfg, args.size, skin="carbon", write_normal=False)
         make_weapon_maps(out, weapon, cfg, args.size, skin="desert", write_normal=False)
+        make_weapon_maps(out, weapon, cfg, args.size, skin="arctic", write_normal=False)
+        make_weapon_maps(out, weapon, cfg, args.size, skin="neon", write_normal=False)
+        make_weapon_maps(out, weapon, cfg, args.size, skin="gilded", write_normal=False)
     print(f"Generating material atlas {args.size}px...")
     make_material_atlas(out, args.size)
     print("Generating environment reflection map...")

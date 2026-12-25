@@ -32,7 +32,11 @@ data class WeaponAnimationProfile(
     /** Tracer colour as ARGB. */
     val tracerColor: Int,
     /** Laser colour as ARGB. */
-    val laserColor: Int
+    val laserColor: Int,
+    val swayAmp: Float = 1f,
+    val scopeSwayAmp: Float = 1f,
+    val turnLag: Float = 1f,
+    val lowAmmoFraction: Float = 0.25f
 )
 
 object WeaponAnimations {
@@ -53,8 +57,27 @@ object WeaponAnimations {
         0xFFFF7A2A.toInt(), 0xFFFF4D4D.toInt()
     )
 
-    val all: List<WeaponAnimationProfile> = listOf(rifle, sniper, pistol, shotgun)
-    fun get(weaponId: String): WeaponAnimationProfile = all.firstOrNull { it.weaponId == weaponId } ?: all.firstOrNull { it.weaponId == WeaponCatalog.get(weaponId).family } ?: rifle
+    val families: List<WeaponAnimationProfile> = listOf(rifle, sniper, pistol, shotgun)
+    private fun variant(id: String, base: WeaponAnimationProfile, kick: Float, rise: Float, rec: Long, ads: Long, draw: Long, sway: Float, lag: Float) =
+        base.copy(weaponId = id, kickBack = base.kickBack * kick, muzzleRiseDeg = base.muzzleRiseDeg * rise,
+            recoveryMs = rec, adsMs = ads, drawMs = draw, swayAmp = sway, scopeSwayAmp = sway, turnLag = lag)
+    val all: List<WeaponAnimationProfile> = listOf(
+        variant("pistol", pistol, 0.9f, 0.92f, 250, 140, 300, 0.85f, 0.8f),
+        variant("pistol_heavy", pistol, 1.45f, 1.25f, 390, 175, 360, 1.05f, 1.0f),
+        variant("smg_rapid", rifle, 0.62f, 0.72f, 170, 145, 330, 0.9f, 0.85f),
+        variant("smg_stable", rifle, 0.72f, 0.78f, 190, 160, 360, 0.72f, 0.9f),
+        variant("rifle", rifle, 1f, 1f, 240, 190, 420, 1f, 1f),
+        variant("rifle_burst", rifle, 0.92f, 0.95f, 230, 180, 410, 0.95f, 0.98f),
+        variant("rifle_heavy", rifle, 1.28f, 1.18f, 320, 225, 500, 1.12f, 1.18f),
+        variant("marksman", sniper, 0.72f, 0.78f, 520, 250, 540, 1.15f, 1.25f),
+        variant("sniper", sniper, 1f, 1f, 720, 300, 620, 1.35f, 1.45f),
+        variant("shotgun", shotgun, 1f, 1f, 620, 240, 540, 1.1f, 1.2f),
+        variant("shotgun_auto", shotgun, 0.78f, 0.82f, 430, 215, 500, 1.02f, 1.12f),
+        variant("lmg", rifle, 0.88f, 0.9f, 280, 260, 650, 1.25f, 1.4f)
+    )
+    fun get(weaponId: String): WeaponAnimationProfile = all.firstOrNull { it.weaponId == weaponId } ?: families.firstOrNull { it.weaponId == WeaponCatalog.get(weaponId).family } ?: rifle
+    fun isLowAmmo(ammo: Int, magazine: Int, weaponId: String): Boolean =
+        magazine > 0 && ammo in 1..maxOf(1, (magazine * get(weaponId).lowAmmoFraction).toInt())
 
     /** Smoothstep easing used by reload/draw/ADS phase animation. */
     fun smooth(t: Float): Float {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.0-r - Milestone R: Gun model/texture/animation overhaul (2026-12-25)
+- Researched public Light Wars gameplay videos/guides for general feel only; original CARE assets/names.
+- All 12 blasters now have distinct procedural 3D variants (317-361 parts), nameplates/wear, family hands/sleeves.
+- Visible Gunsmith attachments (optic/muzzle/magazine/grip/stock/tactical) with recoil/sway/flash/draw/ADS effects.
+- Per-blaster animation profiles: idle sway, turn lag, scope sway, ADS, recoil/climb/recovery, low-ammo/empty state.
+- Skins: Standard/Carbon/Desert/Arctic/Neon/Gilded WebP PBR-style textures. Protocol unchanged 3.
+
 ## 2.7.0-q - Milestone Q: Solo Mode (2026-12-25)
 - Solo skybot waves: 4 skybot types + boss every 5 waves, 10 waves, 3 difficulties.
 - Orientation-anchored skybots in complete-screen 1x landscape camera; AIM/FIRE/SCOPE,

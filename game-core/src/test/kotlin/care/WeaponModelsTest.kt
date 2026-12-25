@@ -9,7 +9,7 @@ class WeaponModelsTest {
     @Test fun everyCatalogWeaponHasA3dModel() {
         for (w in WeaponCatalog.defaults) {
             val m = WeaponModels.get(w.id)
-            assertEquals(w.family, m.weaponId) // Milestone P: 12 blasters share 4 original 3D family models
+            assertEquals(w.id, m.weaponId); assertEquals(w.family, m.family) // Milestone R distinct variant per blaster
             assertTrue("${w.id} needs maximum-detail parts", m.parts.size >= 180)
             assertTrue(m.partNames.contains("receiver") || m.partNames.contains("slide"))
         }
@@ -23,7 +23,7 @@ class WeaponModelsTest {
         assertTrue(WeaponModels.rifle.partNames.contains("magazine"))
         assertTrue(WeaponModels.pistol.partNames.contains("slide"))
         val lengths = WeaponModels.all.map { m -> m.parts.maxOf { it.z } - m.parts.minOf { it.z } }
-        assertEquals(4, lengths.distinct().size)
+        assertTrue(lengths.distinct().size >= 4); assertEquals(12, WeaponModels.all.size); assertEquals(12, WeaponModels.all.map{it.weaponId}.distinct().size)
     }
 
     @Test fun partsHavePositiveSizeAndMaterials() {

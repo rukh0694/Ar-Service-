@@ -15,6 +15,8 @@ import care.core.WeaponModel
 import care.core.WeaponAnimations
 import care.core.WeaponModels
 import care.core.WeaponPart
+import care.core.AttachmentEffects
+import care.core.WeaponAnimations as AnimCatalog
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.FloatBuffer
@@ -39,8 +41,8 @@ import kotlin.math.sin
  * ADS, sprint, grenade/medical lowering and damage flinch.
  * Recoil moves only the virtual weapon, never the camera preview.
  */
-class WeaponView(ctx: Context, profile: Profile = Profile.MAXIMUM, skinId: String = "standard") : GLSurfaceView(ctx) {
-    val renderer = WeaponRenderer(ctx.applicationContext, profile.effectsLevel, skinId)
+class WeaponView(ctx: Context, profile: Profile = Profile.MAXIMUM, skinId: String = "standard", attachments: Collection<String> = emptyList()) : GLSurfaceView(ctx) {
+    val renderer = WeaponRenderer(ctx.applicationContext, profile.effectsLevel, skinId, attachments)
 
     init {
         setEGLContextClientVersion(2)
@@ -54,6 +56,9 @@ class WeaponView(ctx: Context, profile: Profile = Profile.MAXIMUM, skinId: Strin
     }
 
     fun setWeapon(id: String) { renderer.weaponId = id }
+    fun setAttachments(ids: Collection<String>) { renderer.attachmentIds = ids.toSet() }
+    fun setAmmoState(ammo: Int, magazine: Int) { renderer.ammo = ammo; renderer.magazine = magazine }
+    fun setTurnVelocity(degPerSec: Float) { renderer.turnVelocity = degPerSec }
     fun onFired() {
         renderer.firedAt = SystemClock.elapsedRealtime()
         renderer.shotCount++
@@ -99,7 +104,7 @@ private class MsaaConfigChooser(private val samples: Int) : GLSurfaceView.EGLCon
     }
 }
 
-class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4, private val skinId: String = "standard") : GLSurfaceView.Renderer {
+class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4, private val skinId: String = "standard", attachments: Collection<String> = emptyList()) : GLSurfaceView.Renderer {
     @Volatile var weaponId: String = "rifle"
     @Volatile var firedAt: Long = 0L
     @Volatile var shotCount: Int = 0
@@ -112,6 +117,12 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
     @Volatile var reloadDurationMs: Long = 2000L
     @Volatile var adsTarget: Float = 0f
     @Volatile var sprintTarget: Float = 0f
+    @Volatile var attachmentIds: Set<String> = attachments.toSet()
+    @Volatile var ammo: Int = 30
+    @Volatile var magazine: Int = 30
+    @Volatile var turnVelocity: Float = 0f
+    private var renderedAttachmentKey: String = ""
+    private var lagX = 0f; private var lagY = 0f; private var lagVelX = 0f; private var lagVelY = 0f
 
     private var program = 0
     private var aPos = 0; private var aNormal = 0; private var aColor = 0
@@ -394,14 +405,16 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
 
     override fun onDrawFrame(gl: GL10?) {
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
-        val wanted = WeaponModels.get(weaponId)
+        val wanted = WeaponModels.get(weaponId, attachmentIds)
         val anim = WeaponAnimations.get(wanted.weaponId)
-        if (currentModel?.weaponId != wanted.weaponId) {
+        val attachmentKey = attachmentIds.sorted().joinToString(",")
+        if (currentModel?.weaponId != wanted.weaponId || renderedAttachmentKey != attachmentKey) {
+            val switched = currentModel?.weaponId != wanted.weaponId
             currentModel = wanted
-            loadWeaponTextures(wanted.weaponId)
+            renderedAttachmentKey = attachmentKey
+            loadWeaponTextures(wanted.family)
             buildMesh(wanted)
-            switchAt = SystemClock.elapsedRealtime()
-            heat = 0f
+            if (switched) { switchAt = SystemClock.elapsedRealtime(); heat = 0f }
         }
         if (partMeshes.isEmpty() || program == 0) return
 
@@ -411,7 +424,8 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
         lastFrameAt = now
 
         // ADS spring with a small overshoot, tuned per weapon.
-        val adsStiffness = 26000f / anim.adsMs
+        val fx = AttachmentEffects.combined(attachmentIds)
+        val adsStiffness = 26000f / anim.adsMs * fx.adsSpeed
         val adsDamping = 2f * kotlin.math.sqrt(adsStiffness) * 0.82f
         adsVelocity += ((adsTarget - ads) * adsStiffness - adsVelocity * adsDamping) * dt
         ads = (ads + adsVelocity * dt).coerceIn(-0.04f, 1.05f)
@@ -429,8 +443,8 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
             rise * decay
         } else 0f
         val lateralPattern = floatArrayOf(0.35f, -0.55f, 0.8f, -0.25f, 0.55f, -0.85f, 0.2f, -0.4f)
-        val lateral = lateralPattern[abs(shotCount) % lateralPattern.size] * anim.lateralDeg * recoilPulse
-        val climb = anim.muzzleRiseDeg * recoilPulse * (1f + heat * 0.35f)
+        val lateral = lateralPattern[abs(shotCount) % lateralPattern.size] * anim.lateralDeg * recoilPulse * fx.recoilMul
+        val climb = anim.muzzleRiseDeg * recoilPulse * fx.recoilMul * (1f + heat * 0.35f)
 
         val reloadLeft = reloadUntilWall - System.currentTimeMillis()
         val reloadProgress = if (reloadLeft > 0 && reloadDurationMs > 0)
@@ -438,7 +452,7 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
         val reloadAmt = if (reloadProgress >= 0f) sin(reloadProgress * Math.PI).toFloat() else 0f
 
         val sinceSwitch = now - switchAt
-        val drawProgress = (sinceSwitch.toFloat() / anim.drawMs).coerceIn(0f, 1f)
+        val drawProgress = (sinceSwitch.toFloat() / (anim.drawMs * fx.drawMul)).coerceIn(0f, 1f)
         val drawEase = 1f - (1f - drawProgress) * (1f - drawProgress) * (1f - drawProgress)
         val drawOvershoot = sin(drawProgress * Math.PI).toFloat() * (1f - drawProgress)
 
@@ -449,25 +463,35 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
         val utilityAmt = maxOf(grenadeAmt, medicalAmt)
 
         val breathing = sin(t * 1.55).toFloat()
-        val swayX = (sin(t * 1.25) * 0.0045 + sin(t * 2.7) * 0.0015).toFloat() * (1f - ads * 0.82f)
-        val swayY = (breathing * 0.004 + cos(t * 1.9) * 0.002).toFloat() * (1f - ads * 0.75f)
+        val scopeSway = ads * anim.scopeSwayAmp * fx.swayMul
+        val swayX = ((sin(t * 1.25) * 0.0045 + sin(t * 2.7) * 0.0015) * anim.swayAmp * fx.swayMul).toFloat() * (1f - ads * 0.82f) +
+            (sin(t * 0.9) * 0.0035 * scopeSway).toFloat()
+        val swayY = ((breathing * 0.004 + cos(t * 1.9) * 0.002) * anim.swayAmp * fx.swayMul).toFloat() * (1f - ads * 0.75f) +
+            (cos(t * 0.72) * 0.0028 * scopeSway).toFloat()
+        // Turn lag: weapon trails phone rotation on a damped spring, less in ADS.
+        val lagTargetX = (-turnVelocity * 0.00045f * anim.turnLag * (1f - ads * 0.65f)).coerceIn(-0.055f, 0.055f)
+        lagVelX += ((lagTargetX - lagX) * 90f - lagVelX * 13f) * dt; lagX += lagVelX * dt
+        lagVelY += ((0f - lagY) * 80f - lagVelY * 12f) * dt; lagY += lagVelY * dt
+        val lowAmmo = AnimCatalog.isLowAmmo(ammo, magazine, wanted.weaponId)
+        val empty = ammo <= 0
+        val lowPulse = if (lowAmmo) (0.5f + 0.5f * sin(t * 7.0)).toFloat() else 0f
         val sprintBobX = sin(t * 8.4).toFloat() * 0.018f * sprint
         val sprintBobY = abs(cos(t * 8.4)).toFloat() * 0.022f * sprint
 
         val hipX = 0.295f; val hipY = -0.295f
         val adsX = 0f; val adsY = -0.085f - wanted.sightY * 0.62f
-        val x = hipX + (adsX - hipX) * ads + swayX + sprintBobX +
+        val x = hipX + (adsX - hipX) * ads + swayX + lagX + sprintBobX +
             0.035f * reloadAmt + 0.10f * (1f - drawEase) + 0.05f * utilityAmt - 0.10f * inspectAmt
-        val y = hipY + (adsY - hipY) * ads + swayY + sprintBobY -
+        val y = hipY + (adsY - hipY) * ads + swayY + lagY + sprintBobY - 0.012f * lowPulse - if (empty) 0.018f else 0f -
             0.085f * sprint - 0.105f * reloadAmt - 0.30f * (1f - drawEase) -
             0.16f * utilityAmt - 0.025f * damageAmt + 0.012f * recoilPulse + 0.035f * inspectAmt
-        val z = -0.72f + anim.kickBack * recoilPulse + 0.14f * ads +
+        val z = -0.72f + anim.kickBack * fx.recoilMul * recoilPulse + 0.14f * ads +
             0.05f * (1f - drawEase) + 0.04f * utilityAmt
-        val rotY = -7f * (1f - ads) + 20f * sprint + lateral + 10f * reloadAmt +
+        val rotY = -7f * (1f - ads) + lagX * 90f + 20f * sprint + lateral + 10f * reloadAmt +
             18f * (1f - drawEase) + 12f * utilityAmt - 34f * inspectAmt
         val rotX = 3f * (1f - ads) - climb - 20f * reloadAmt - 18f * (1f - drawEase) -
             12f * sprint - 16f * utilityAmt + 5f * damageAmt - 2.5f * drawOvershoot - 8f * inspectAmt
-        val rotZ = anim.rollDeg * recoilPulse + 13f * reloadAmt + 8f * sprint +
+        val rotZ = anim.rollDeg * fx.recoilMul * recoilPulse + 2.2f * lowPulse + if (empty) 3.5f else 0f + 13f * reloadAmt + 8f * sprint +
             10f * (1f - drawEase) + 7f * utilityAmt - 4f * damageAmt + 18f * inspectAmt
 
         Matrix.setIdentityM(view, 0)
@@ -479,7 +503,7 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
 
         GLES20.glUseProgram(program)
         GLES20.glUniform1f(uTime, t.toFloat())
-        val muzzleGlow = (if (sinceFire in 0..90) (1f - sinceFire / 90f) * 0.9f else 0f) + heat * 0.22f
+        val muzzleGlow = ((if (sinceFire in 0..90) (1f - sinceFire / 90f) * 0.9f else 0f) * fx.flashMul) + heat * 0.22f
         GLES20.glUniform1f(uMuzzle, muzzleGlow)
         GLES20.glUniform1f(uHeat, heat)
         bindTextures()
@@ -492,7 +516,7 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
 
         val stride = 16 * 4
         for (mesh in partMeshes) {
-            val off = partOffset(mesh.part, wanted.weaponId, now, reloadProgress)
+            val off = partOffset(mesh.part, wanted.family, now, reloadProgress)
             Matrix.setIdentityM(offsetM, 0)
             Matrix.translateM(offsetM, 0, off[0], off[1], off[2])
             if (off[3] != 0f) Matrix.rotateM(offsetM, 0, off[3], 1f, 0f, 0f)
@@ -593,7 +617,7 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
     private fun loadWeaponTextures(weaponId: String) {
         if (textureWeaponId == weaponId) return
         deleteTexture(weaponAlbedoTex); deleteTexture(weaponNormalTex)
-        val skinSuffix = when (skinId) { "carbon" -> "_carbon"; "desert" -> "_desert"; else -> "" }
+        val skinSuffix = when (skinId) { "carbon" -> "_carbon"; "desert" -> "_desert"; "arctic" -> "_arctic"; "neon" -> "_neon"; "gilded" -> "_gilded"; else -> "" }
         weaponAlbedoTex = loadTexture("graphics/${weaponId}_albedo_rough${skinSuffix}.webp")
         if (weaponAlbedoTex == 0 && skinSuffix.isNotEmpty()) {
             weaponAlbedoTex = loadTexture("graphics/${weaponId}_albedo_rough.webp")
@@ -721,7 +745,7 @@ class WeaponRenderer(private val ctx: Context, private val effectsLevel: Int = 4
         // but the phone does far fewer OpenGL draw calls.
         val groups = LinkedHashMap<String, MutableList<WeaponPart>>()
         for (part in modelDef.parts) {
-            val key = animationKey(part, modelDef.weaponId) + "|" + part.material
+            val key = animationKey(part, modelDef.family) + "|" + part.material
             groups.getOrPut(key) { mutableListOf() }.add(part)
         }
         partMeshes = groups.map { (key, parts) ->

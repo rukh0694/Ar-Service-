@@ -35,7 +35,8 @@ class WeaponModel(
     /** Muzzle position in weapon-local space, used for flash/tracer effects. */
     val muzzleX: Float = 0f,
     val muzzleY: Float = 0f,
-    val muzzleZ: Float = -0.65f
+    val muzzleZ: Float = -0.65f,
+    val family: String = weaponId
 ) {
     val partNames: List<String> get() = parts.map { it.name }
 }
@@ -384,6 +385,102 @@ object WeaponModels {
         cyl("muzzle", 0f, 0.018f, -0.75f, 0.021f, 0.04f, DARK)
     ) + shotgunDetails(), sightY = 0.045f, hasOptic = false, recoil = 1.9f, muzzleY = 0.018f, muzzleZ = -0.78f)
 
-    val all: List<WeaponModel> = listOf(rifle, sniper, pistol, shotgun)
-    fun get(weaponId: String): WeaponModel = all.firstOrNull { it.weaponId == weaponId } ?: all.firstOrNull { it.weaponId == WeaponCatalog.get(weaponId).family } ?: rifle
+    val families: List<WeaponModel> = listOf(rifle, sniper, pistol, shotgun)
+
+    /** Milestone R: every one of the 12 blasters gets distinct original geometry. */
+    private fun variantParts(id: String): List<WeaponPart> {
+        val accent = when (id) {
+            "pistol_heavy", "shotgun_auto" -> GLOW_ORANGE
+            "marksman", "sniper" -> GLOW_VIOLET
+            "lmg" -> 0xFFFFD35C.toInt()
+            else -> GLOW_CYAN
+        }
+        val parts = mutableListOf<WeaponPart>()
+        // Nameplate, wear strips and variant rails are visible in first person.
+        parts += box("${id}_nameplate_l", -0.034f, 0.018f, -0.02f, 0.004f, 0.026f, 0.13f, accent, material = 4)
+        parts += box("${id}_nameplate_r", 0.034f, 0.018f, -0.02f, 0.004f, 0.026f, 0.13f, accent, material = 4)
+        for (i in 0 until 7) {
+            parts += box("${id}_wear_strip_$i", if (i % 2 == 0) -0.033f else 0.033f,
+                -0.018f + (i % 3) * 0.016f, 0.08f - i * 0.045f, 0.003f, 0.005f, 0.028f, BRASS, material = 1)
+        }
+        when (id) {
+            "pistol" -> parts += cyl("${id}_compact_barrel", 0f, 0.022f, -0.215f, 0.013f, 0.035f, DARK)
+            "pistol_heavy" -> {
+                parts += box("${id}_heavy_slide", 0f, 0.030f, -0.08f, 0.052f, 0.052f, 0.30f, DARK, material = 1)
+                parts += cyl("${id}_ported_muzzle", 0f, 0.024f, -0.255f, 0.019f, 0.07f, METAL)
+                parts += box("${id}_wide_grip", 0f, -0.115f, 0.052f, 0.054f, 0.16f, 0.07f, GRIP, rotX = 12f, material = 2)
+            }
+            "smg_rapid" -> {
+                parts += cyl("${id}_short_suppressor", 0f, 0.012f, -0.70f, 0.026f, 0.13f, DARK)
+                parts += box("${id}_long_magazine", 0f, -0.16f, -0.06f, 0.044f, 0.24f, 0.065f, METAL, rotX = 8f, material = 1)
+                parts += box("${id}_folding_stock", 0f, -0.01f, 0.34f, 0.035f, 0.045f, 0.20f, DARK, rotX = -8f)
+            }
+            "smg_stable" -> {
+                parts += box("${id}_stable_handguard", 0f, -0.005f, -0.34f, 0.062f, 0.075f, 0.34f, BODY)
+                parts += box("${id}_angled_grip", 0f, -0.085f, -0.34f, 0.042f, 0.10f, 0.05f, GRIP, rotX = 28f, material = 2)
+                parts += cyl("${id}_compensator", 0f, 0.012f, -0.69f, 0.022f, 0.09f, METAL)
+            }
+            "rifle_burst" -> {
+                parts += box("${id}_burst_selector", 0.040f, -0.018f, 0.075f, 0.014f, 0.018f, 0.06f, accent, material = 4)
+                parts += box("${id}_tri_rail_l", -0.038f, 0.01f, -0.32f, 0.008f, 0.035f, 0.24f, METAL, material = 1)
+                parts += box("${id}_tri_rail_r", 0.038f, 0.01f, -0.32f, 0.008f, 0.035f, 0.24f, METAL, material = 1)
+            }
+            "rifle_heavy" -> {
+                parts += box("${id}_heavy_receiver", 0f, 0.004f, -0.02f, 0.068f, 0.10f, 0.42f, DARK, material = 1)
+                parts += cyl("${id}_thick_barrel", 0f, 0.012f, -0.58f, 0.018f, 0.30f, METAL)
+                parts += box("${id}_brace_stock", 0f, -0.02f, 0.34f, 0.058f, 0.10f, 0.28f, GRIP, material = 2)
+            }
+            "marksman" -> {
+                parts += cyl("${id}_mid_scope", 0f, 0.092f, -0.02f, 0.030f, 0.24f, DARK)
+                parts += box("${id}_semi_receiver", 0f, 0f, 0.02f, 0.062f, 0.09f, 0.40f, BODY)
+            }
+            "shotgun_auto" -> {
+                parts += box("${id}_auto_receiver", 0f, 0.004f, 0.02f, 0.070f, 0.10f, 0.38f, DARK, material = 1)
+                parts += box("${id}_box_magazine", 0f, -0.13f, -0.04f, 0.052f, 0.18f, 0.085f, METAL, rotX = 6f, material = 1)
+                parts += cyl("${id}_breacher_muzzle", 0f, 0.018f, -0.80f, 0.028f, 0.09f, METAL)
+            }
+            "lmg" -> {
+                parts += box("${id}_belt_box", 0.055f, -0.10f, -0.05f, 0.10f, 0.14f, 0.16f, DARK, material = 1)
+                parts += box("${id}_carry_handle", 0f, 0.085f, -0.12f, 0.035f, 0.045f, 0.24f, METAL, material = 1)
+                parts += cyl("${id}_heavy_barrel", 0f, 0.012f, -0.60f, 0.020f, 0.34f, METAL)
+                for (i in 0 until 8) parts += box("${id}_belt_link_$i", 0.045f, -0.035f - i * 0.012f, -0.02f + i * 0.008f, 0.018f, 0.012f, 0.028f, BRASS, material = 1)
+            }
+        }
+        return parts
+    }
+
+    /** Visible Gunsmith geometry. IDs come from AttachmentCatalog. */
+    fun attachmentParts(ids: Collection<String>, family: String): List<WeaponPart> {
+        val parts = mutableListOf<WeaponPart>()
+        val muzzleZ = when (family) { "pistol" -> -0.23f; "sniper" -> -0.96f; "shotgun" -> -0.80f; else -> -0.68f }
+        val muzzleY = when (family) { "pistol" -> 0.022f; "shotgun" -> 0.018f; else -> 0.012f }
+        for (id in ids) when (id) {
+            "optic_holo" -> { parts += box("att_holo_frame", 0f, 0.112f, -0.06f, 0.062f, 0.082f, 0.09f, DARK, material = 1); parts += box("att_holo_glass", 0f, 0.115f, -0.068f, 0.046f, 0.056f, 0.005f, LENS, material = 3) }
+            "optic_2x" -> { parts += cyl("att_scope2_tube", 0f, 0.105f, -0.04f, 0.026f, 0.18f, DARK); parts += cyl("att_scope2_lens", 0f, 0.105f, -0.135f, 0.022f, 0.005f, LENS, material = 3) }
+            "optic_4x" -> { parts += cyl("att_scope4_tube", 0f, 0.108f, -0.04f, 0.030f, 0.24f, DARK); parts += cyl("att_scope4_lens", 0f, 0.108f, -0.165f, 0.026f, 0.005f, LENS, material = 3); parts += cyl("att_scope4_turret", 0f, 0.145f, -0.04f, 0.016f, 0.025f, METAL, rotX = 90f) }
+            "optic_6x" -> { parts += cyl("att_scope6_tube", 0f, 0.112f, -0.04f, 0.034f, 0.30f, DARK); parts += cyl("att_scope6_lens", 0f, 0.112f, -0.195f, 0.030f, 0.005f, LENS, material = 3); parts += cyl("att_scope6_turret", 0f, 0.152f, -0.04f, 0.018f, 0.028f, METAL, rotX = 90f) }
+            "muzzle_brake" -> parts += cyl("att_muzzle_brake", 0f, muzzleY, muzzleZ - 0.035f, 0.024f, 0.075f, METAL)
+            "muzzle_flash" -> parts += cyl("att_flash_guard", 0f, muzzleY, muzzleZ - 0.045f, 0.028f, 0.095f, DARK)
+            "muzzle_suppressor" -> parts += cyl("att_suppressor", 0f, muzzleY, muzzleZ - 0.085f, 0.030f, 0.18f, DARK)
+            "mag_fast" -> parts += box("att_magazine_fast", 0f, -0.145f, -0.055f, 0.046f, 0.13f, 0.065f, accentFor(family), rotX = 10f, material = 4)
+            "mag_ext" -> parts += box("att_magazine_extended", 0f, -0.185f, -0.065f, 0.048f, 0.24f, 0.070f, METAL, rotX = 12f, material = 1)
+            "grip_slim" -> parts += box("att_grip_slim", 0f, -0.085f, -0.30f, 0.040f, 0.10f, 0.048f, GRIP, rotX = 32f, material = 2)
+            "grip_stable" -> parts += box("att_grip_stable", 0f, -0.095f, -0.30f, 0.046f, 0.13f, 0.052f, GRIP, rotX = 4f, material = 2)
+            "stock_light" -> parts += box("att_stock_light", 0f, -0.012f, 0.36f, 0.036f, 0.055f, 0.24f, DARK, rotX = -6f)
+            "stock_heavy" -> parts += box("att_stock_heavy", 0f, -0.022f, 0.37f, 0.060f, 0.105f, 0.28f, GRIP, material = 2)
+            "laser_cyan" -> { parts += box("att_laser_module", 0.042f, 0.005f, -0.42f, 0.026f, 0.035f, 0.075f, DARK, material = 1); parts += cyl("att_laser_lens", 0.042f, 0.005f, -0.465f, 0.009f, 0.012f, GLOW_CYAN, material = 4) }
+            "tactical_light" -> { parts += cyl("att_spot_lamp", -0.042f, 0.005f, -0.44f, 0.020f, 0.075f, DARK); parts += cyl("att_spot_lens", -0.042f, 0.005f, -0.482f, 0.016f, 0.006f, 0xFFFFE9A8.toInt(), material = 4) }
+        }
+        return parts
+    }
+    private fun accentFor(family: String) = when (family) { "sniper" -> GLOW_VIOLET; "pistol", "shotgun" -> GLOW_ORANGE; else -> GLOW_CYAN }
+
+    fun get(weaponId: String, attachments: Collection<String> = emptyList()): WeaponModel {
+        val def = WeaponCatalog.get(weaponId)
+        val base = families.firstOrNull { it.weaponId == def.family } ?: rifle
+        return WeaponModel(def.id, base.parts + variantParts(def.id) + attachmentParts(attachments, def.family),
+            base.sightY, base.hasOptic || attachments.any { it.startsWith("optic_") },
+            base.recoil, base.muzzleX, base.muzzleY, base.muzzleZ, family = def.family)
+    }
+    val all: List<WeaponModel> get() = WeaponCatalog.defaults.map { get(it.id) }
 }

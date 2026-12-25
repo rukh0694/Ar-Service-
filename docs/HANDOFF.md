@@ -127,3 +127,6 @@ Phone verification pending; test docs/PHONE_TEST_PLAN_P.md.
 
 ## Milestone Q update (25 Dec 2026) - current
 Solo Mode added (original skybots/names): Home/Play SOLO, portrait setup/safety/difficulty, landscape complete-screen 1x skybot waves, boss every 5 waves, powerups, rewards, RTMO person-block. Version 2.7.0-q versionCode 21, protocol unchanged 3. FFA/Teams/Visual ID/Marker temporary/HUD editor preserved. Phone verification pending; docs/PHONE_TEST_PLAN_Q.md.
+
+## Milestone R update (25 Dec 2026) - current
+Gun overhaul: distinct variants for all 12 blasters, visible attachments + presentation stat effects, per-blaster recoil/sway/turn-lag/scope-sway/low-ammo animation, Arctic/Neon/Gilded skins. Version 2.8.0-r versionCode 22, protocol unchanged 3. Solo/FFA/Teams/Visual ID/Marker temporary/HUD editor preserved. Phone verification pending; docs/PHONE_TEST_PLAN_R.md.

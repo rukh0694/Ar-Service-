@@ -90,7 +90,7 @@ fun MainActivity.showGunsmith() {
         c.addView(card, Ui.lp(top = 10))
     }
     c.addView(Ui.btn(this, "Weapon skin: ${prefs.weaponSkin}") {
-        prefs.weaponSkin = when (prefs.weaponSkin) { "standard" -> "carbon"; "carbon" -> "desert"; else -> "standard" }; showGunsmith()
+        prefs.weaponSkin = when (prefs.weaponSkin) { "standard" -> "carbon"; "carbon" -> "desert"; "desert" -> "arctic"; "arctic" -> "neon"; "neon" -> "gilded"; else -> "standard" }; showGunsmith()
     }, Ui.lp(top = 12))
     setScreen("gunsmith", root)
 }

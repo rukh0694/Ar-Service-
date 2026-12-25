@@ -47,7 +47,7 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
     val engine = SoloEngine(difficulty)
     private val orientation = OrientationProvider(act)
     private val overlay = SoloOverlayView(act, this)
-    private val weaponView = WeaponView(act, profile, prefs.weaponSkin)
+    private val weaponView = WeaponView(act, profile, prefs.weaponSkin, AttachmentCatalog.slots.map { prefs.attachment(it) })
     private val controls = HashMap<String, Button>()
     private var camera: CameraController? = null
     private var audio: WeaponAudio? = null
@@ -56,6 +56,7 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
     @Volatile var personDetected = false; private set
     @Volatile var personCheckNote = "person check starting"
     private var lastPersonCheck = 0L
+    private var lastHeading = 0.0
     private var running = false
     private var paused = false
     private var ended = false
@@ -171,7 +172,7 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
         })
         addControl(controlButton("medical").apply { setOnClickListener { useMedical() } })
         addControl(controlButton("swap").apply {
-            setOnClickListener { slot = 1 - slot; audio?.switchWeapon(weapon().family); weaponView.setWeapon(weapon().family); refreshControls() }
+            setOnClickListener { slot = 1 - slot; audio?.switchWeapon(weapon().family); weaponView.setWeapon(weapon().id); refreshControls() }
             setOnLongClickListener { weaponView.onInspect(); audio?.inspect(weapon().family); true }
         })
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyHudLayout() }
@@ -269,7 +270,8 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
         set("grenade", alive && gc > 0)
         controls["grenade"]?.text = "${prefs.gearChoice.uppercase()}\n$gc"
         controls["medical"]?.text = "MEDICAL\n$medical"
-        weaponView.setWeapon(weapon().family)
+        weaponView.setWeapon(weapon().id)
+        weaponView.setAmmoState(ammo[slot], weapon().magazine)
     }
     private fun onImage(img: ImageProxy) {
         val now = SystemClock.elapsedRealtime()
@@ -295,7 +297,9 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
             val now = System.currentTimeMillis()
             if (!paused) {
                 if (reloadUntil in 1..now) { ammo[slot] = weapon().magazine; reloadUntil = 0; refreshControls() }
-                val dmg = engine.tick(now, heading())
+                val h = heading(); var dh = h - lastHeading; if (dh > 180) dh -= 360; if (dh < -180) dh += 360
+                weaponView.setTurnVelocity((dh * 30.0).toFloat()); lastHeading = h
+                val dmg = engine.tick(now, h)
                 if (dmg > 0) { damageFlashUntil = SystemClock.elapsedRealtime() + 300; weaponView.onDamage() }
                 while (lastEventSeen < engine.events.size) {
                     val e = engine.events[lastEventSeen++]
