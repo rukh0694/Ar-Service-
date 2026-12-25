@@ -128,5 +128,8 @@ Phone verification pending; test docs/PHONE_TEST_PLAN_P.md.
 ## Milestone Q update (25 Dec 2026) - current
 Solo Mode added (original skybots/names): Home/Play SOLO, portrait setup/safety/difficulty, landscape complete-screen 1x skybot waves, boss every 5 waves, powerups, rewards, RTMO person-block. Version 2.7.0-q versionCode 21, protocol unchanged 3. FFA/Teams/Visual ID/Marker temporary/HUD editor preserved. Phone verification pending; docs/PHONE_TEST_PLAN_Q.md.
 
-## Milestone R update (25 Dec 2026) - current
+## Milestone R update (25 Dec 2026)
 Gun overhaul: distinct variants for all 12 blasters, visible attachments + presentation stat effects, per-blaster recoil/sway/turn-lag/scope-sway/low-ammo animation, Arctic/Neon/Gilded skins. Version 2.8.0-r versionCode 22, protocol unchanged 3. Solo/FFA/Teams/Visual ID/Marker temporary/HUD editor preserved. Phone verification pending; docs/PHONE_TEST_PLAN_R.md.
+
+## Milestone S update (25 Dec 2026) - current
+Extraordinary Self-Enrollment primary Visual ID: own-body capture front/back/left/right/walking with auto-capture, consent, numeric-only checksum/expiry/match-bound profile package, host validation/distribution over local Wi-Fi, joiner sync, start blocked until all live players shared, withdraw/delete propagation, memory-only purge match end/leave. Manual fallback + temporary Marker preserved. Version 2.9.0-s versionCode 23, protocol 4. Internet cloud relay needs future CARE server/account; package format is relay-ready, no third-party relay. Phone verification pending; docs/PHONE_TEST_PLAN_S.md.

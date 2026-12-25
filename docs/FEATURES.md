@@ -46,5 +46,5 @@ Generated from `app/src/main/assets/feature_status.txt` (also shown in the app u
 | Not implemented | Weapons | Gun sounds | Not implemented. Only simple beeps for fire/hit. |
 | Implemented - NOT verified on a real device | Visual ID | RTMO-m multi-person detection + body keypoints | One-stage pose model via ONNX Runtime; head points discarded. Phone accuracy/FPS unmeasured. |
 | Implemented - NOT verified on a real device | Visual ID | Clothing/appearance matching + tracking | Chest/leg colour/pattern/texture/proportions, registered participants only, HIGH/MEDIUM/LOW/UNKNOWN/LOST. Logic tests pass; real accuracy unmeasured. |
-| Implemented - automated tests pass | Visual ID | Consent, deletion, duplicate rejection | Host requires consent; registrations memory-only and deleted on withdrawal/leave/match end. |
+| Implemented - automated tests pass | Visual ID | Consent, deletion, duplicate rejection | Host requires consent + self-enrollment share in primary mode; numeric profiles memory-only, checksum/expiry/match-bound, deleted on withdrawal/leave/match end. |
 

@@ -30,12 +30,14 @@ data class MatchSettings(
     /** Visual mode only: hits beyond this (estimated) distance are rejected. Body-height distance is rough, so this is a cap, not a measurement. */
     val visualMaxRangeM: Int = 12,
     /** Armory Rules: true = Even Footing (attachments do not change AIM zoom). */
-    val evenFooting: Boolean = false
+    val evenFooting: Boolean = false,
+    /** Milestone S primary Visual ID flow: every live player self-enrolls and shares their numeric profile. False is manual-registration fallback. */
+    val selfEnrollRequired: Boolean = true
 ) {
     fun toFields(): Array<Pair<String, Any>> = arrayOf(
         "mode" to mode.name, "dur" to durationSec, "limit" to scoreLimit, "resp" to respawnSec,
         "ff" to friendlyFire, "msz" to markerSizeCm, "max" to maxPlayers, "teams" to teamCount,
-        "idm" to idMode.name, "vrng" to visualMaxRangeM, "even" to evenFooting
+        "idm" to idMode.name, "vrng" to visualMaxRangeM, "even" to evenFooting, "self" to selfEnrollRequired
     )
 
     companion object {
@@ -52,7 +54,8 @@ data class MatchSettings(
                 teamCount = m.int("teams", d.teamCount).coerceIn(2, 4),
                 idMode = runCatching { IdMode.valueOf(m.str("idm", d.idMode.name)) }.getOrDefault(d.idMode),
                 visualMaxRangeM = m.int("vrng", d.visualMaxRangeM).coerceIn(3, 60),
-                evenFooting = m.bool("even", d.evenFooting)
+                evenFooting = m.bool("even", d.evenFooting),
+                selfEnrollRequired = m.bool("self", d.selfEnrollRequired)
             )
         }
     }
@@ -96,6 +99,10 @@ class PlayerState(val id: Int, val token: String) {
     var ready = false
     /** Visual mode: this player explicitly agreed to visual registration by the other phones. Withdrawable at any time. */
     var visualConsent = false
+    /** Milestone S: host has accepted and distributed this player's self-enrollment profile. */
+    var selfEnrolled = false
+    var selfProfileViews = 0
+    var selfProfileChecksum = ""
     var connected = true
     var primary = WeaponCatalog.DEFAULT_PRIMARY
     var hp = PlayerRules.MAX_HP

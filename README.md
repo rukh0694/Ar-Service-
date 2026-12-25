@@ -22,7 +22,7 @@ during a match.
   podium + XP/coin rewards.
 - Size optimization: 2048px WebP textures (MAX GPU texture size unchanged), arm64-only native
   libraries (Realme C61/vivo Y03 are arm64; 32-bit-only phones no longer supported).
-- Protocol version 3: every phone must run this same build. Visual ID and temporary Marker
+- Protocol version 4: every phone must run this same build. Visual ID and temporary Marker
   Mode, HUD editor, complete-screen 1x landscape and host validation are preserved.
 - Phone verification pending. See docs/PHONE_TEST_PLAN_P.md.
 
@@ -45,7 +45,7 @@ run page, unzip it and install `CARE-debug.apk`. Every phone must use the same b
 
 ## Visual ID test
 Create a match, set Identification to **Visual ID (marker-free)**, join from the second phone,
-both players consent in **Visual ID Setup**, register each other's front/back/left/right/walking
+both players consent in **Self-Enroll Visual ID**, register only their own front/back/left/right/walking views and share profiles to the squad
 views, then start. See `docs/PHONE_TEST_PLAN_O.md`.
 
 Play only in a safe open area, away from roads and traffic.

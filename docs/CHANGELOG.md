@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.9.0-s - Milestone S: Extraordinary Self-Enrollment Visual ID (2026-12-25)
+- Self-Enrollment is primary: each player registers only their own body (front/back/left/right/walking, auto-capture) and shares a checksum-bound, expiring numeric descriptor package through the host over same Wi-Fi/hotspot.
+- Host validates consent/player/match/expiry/checksum, distributes profiles, sends existing profiles to joiners, blocks start until all live players shared, propagates withdraw/delete, purges at match end.
+- Receiving phones import profiles into AppearanceBank; similar clothing still UNKNOWN. Manual registration fallback and temporary Marker Mode preserved.
+- Protocol bumped to 4. True internet cloud relay requires future CARE server/account; not faked and no third-party relay used.
+
 ## 2.8.0-r - Milestone R: Gun model/texture/animation overhaul (2026-12-25)
 - Researched public Light Wars gameplay videos/guides for general feel only; original CARE assets/names.
 - All 12 blasters now have distinct procedural 3D variants (317-361 parts), nameplates/wear, family hands/sleeves.

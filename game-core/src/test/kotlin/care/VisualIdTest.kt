@@ -145,7 +145,7 @@ class VisualIdTest {
     }
 
     @Test fun visualConsentRequiredToStartAndHit() {
-        val engine = HostEngine(MatchSettings(mode = MatchMode.FFA, idMode = IdMode.VISUAL), "ABCD")
+        val engine = HostEngine(MatchSettings(mode = MatchMode.FFA, idMode = IdMode.VISUAL, selfEnrollRequired = false), "ABCD")
         val now = 100_000L
         val host = engine.join("token-host-xxxxxxxx", "Host", now).id
         val guest = engine.join("token-guest-xxxxxxx", "Guest", now).id

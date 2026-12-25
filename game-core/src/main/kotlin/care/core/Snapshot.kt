@@ -16,7 +16,9 @@ class PlayerView(
     val sprinting: Boolean = false,
     val healing: Boolean = false,
     val flashbangs: Int = PlayerRules.START_FLASH,
-    val smokes: Int = PlayerRules.START_SMOKE
+    val smokes: Int = PlayerRules.START_SMOKE,
+    val selfEnrolled: Boolean = false,
+    val selfProfileViews: Int = 0
 )
 
 class FeedEvent(val timeMs: Long, val kind: String, val text: String, val actor: Int = -1, val victim: Int = -1, val dmg: Int = 0)
@@ -69,6 +71,10 @@ class ClientMirror(private val clock: () -> Long) {
     @Volatile var snapshotsReceived = 0L
     @Volatile var rejectedByHost = 0L
     private var lastSeq = -1L
+    /** Milestone S received self-enrollment packages, memory-only. App imports and purges these. */
+    val profiles = ConcurrentHashMap<Int, String>()
+    @Volatile var profileRevision = 0L
+        private set
     private val log = ArrayList<FeedEvent>()
 
     /** Full event log for the results screen (host-confirmed events only). */
@@ -110,6 +116,13 @@ class ClientMirror(private val clock: () -> Long) {
             Proto.BOOM -> push(FeedEvent(now, "BOOM", "${nameOf(msg.int("a"))} grenade hit ${nameOf(msg.int("v"))} (-${msg.int("dmg")})", msg.int("a"), msg.int("v"), msg.int("dmg")))
             Proto.GEAR_FX -> push(FeedEvent(now, "GEARFX", "${nameOf(msg.int("a"))} threw ${msg.str("kind")}", msg.int("a"), msg.int("v"), 0))
             Proto.HEAL -> push(FeedEvent(now, "HEAL", "${nameOf(msg.int("p"))} healed +${msg.int("amt")}", msg.int("p")))
+            Proto.PROFILE_SYNC -> {
+                val pid = msg.int("p", -1)
+                if (pid >= 0) {
+                    if (msg.bool("del")) profiles.remove(pid) else msg.str("pkg").takeIf { it.isNotEmpty() }?.let { profiles[pid] = it }
+                    profileRevision++
+                }
+            }
         }
     }
 
@@ -134,7 +147,9 @@ class ClientMirror(private val clock: () -> Long) {
                     if (p.size > 13) p[13].toInt() else 100,
                     flags and 32 != 0, flags and 64 != 0,
                     if (p.size > 14) p[14].toInt() else PlayerRules.START_FLASH,
-                    if (p.size > 15) p[15].toInt() else PlayerRules.START_SMOKE
+                    if (p.size > 15) p[15].toInt() else PlayerRules.START_SMOKE,
+                    flags and 128 != 0,
+                    if (p.size > 16) p[16].toInt() else 0
                 ))
             }
             val scores = HashMap<Int, Int>()
@@ -157,5 +172,5 @@ class ClientMirror(private val clock: () -> Long) {
         }
     }
 
-    fun clear() { view = null; lastSeq = -1; ended = false; feed.clear(); synchronized(log) { log.clear() } }
+    fun clear() { view = null; lastSeq = -1; ended = false; feed.clear(); profiles.clear(); profileRevision++; synchronized(log) { log.clear() } }
 }

@@ -1,5 +1,7 @@
 package care.core
 
+import care.visual.SelfEnrollment
+
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -35,6 +37,9 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
     private var dirty = false
     private class PendingGrenade(val attacker: Int, val target: Int, val distM: Double, val explodeAt: Long)
     private val pendingGrenades = ArrayList<PendingGrenade>()
+    /** Milestone S memory-only self-enrollment packages by player id. Never persisted. */
+    private val selfProfiles = HashMap<Int, String>()
+    private val lastProfileMs = HashMap<Int, Long>()
 
     private fun weapon(id: String) = WeaponCatalog.get(id)
     fun sameTeam(a: PlayerState, b: PlayerState) =
@@ -91,7 +96,10 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
     fun updateSettings(s: MatchSettings): String? {
         if (phase != Phase.LOBBY) return "not_lobby"
         settings = s
-        if (s.idMode != IdMode.VISUAL) for (p in players.values) p.visualConsent = false
+        if (s.idMode != IdMode.VISUAL) {
+            for (p in players.values) { p.visualConsent = false; clearSelfProfile(p) }
+            selfProfiles.clear()
+        }
         for (p in players.values) {
             p.team = when {
                 s.mode == MatchMode.FFA -> 0
@@ -143,6 +151,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         if (settings.mode == MatchMode.SQUAD && live.map { it.team }.toSet().size < 2) return StartResult("need_two_teams", emptyList())
         if (requireReady && live.any { it.id != hostId && !it.ready }) return StartResult("not_all_ready", emptyList())
         if (settings.idMode == IdMode.VISUAL && live.any { !it.visualConsent }) return StartResult("need_visual_consent", emptyList())
+        if (settings.idMode == IdMode.VISUAL && settings.selfEnrollRequired && live.any { !it.selfEnrolled }) return StartResult("need_self_enrollment", emptyList())
         // drop players that are not connected so nobody ghost-plays
         players.values.filter { !it.connected }.map { it.id }.forEach { players.remove(it) }
         for (p in players.values) {
@@ -177,6 +186,8 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
                 listOf(Outbound(from, Message.of(Proto.PONG, "ts" to msg.long("ts"), "hts" to now)))
             }
             Proto.LOBBY -> handleLobby(p, msg)
+            Proto.PROFILE -> handleProfile(p, msg, now)
+            Proto.PROFILE_DELETE -> deleteSelfProfile(p, withdrawConsent = true)
             Proto.FIRE -> handleFire(p, msg, now)
             Proto.RELOAD -> handleReload(p, msg, now)
             Proto.SWITCH -> handleSwitch(p, msg, now)
@@ -190,12 +201,14 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
     }
 
     private fun handleLobby(p: PlayerState, msg: Message): List<Outbound> {
+        val out = ArrayList<Outbound>()
         if (msg.has("vconsent")) {
             val want = msg.bool("vconsent")
             // consent can be given only in the lobby of a Visual ID match, but withdrawn at any time
-            if (!want || (phase == Phase.LOBBY && settings.idMode == IdMode.VISUAL)) { p.visualConsent = want; dirty = true }
+            if (!want) out.addAll(deleteSelfProfile(p, withdrawConsent = true))
+            else if (phase == Phase.LOBBY && settings.idMode == IdMode.VISUAL) { p.visualConsent = true; dirty = true }
         }
-        if (phase != Phase.LOBBY) return emptyList()
+        if (phase != Phase.LOBBY) return out
         if (msg.has("ready")) p.ready = msg.bool("ready")
         if (msg.has("weapon")) {
             val w = msg.str("weapon")
@@ -203,8 +216,50 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         }
         if (msg.has("name")) p.name = uniqueName(sanitize(msg.str("name")), p.id)
         dirty = true
-        return emptyList()
+        return out
     }
+
+    private fun clearSelfProfile(p: PlayerState) {
+        p.selfEnrolled = false; p.selfProfileViews = 0; p.selfProfileChecksum = ""
+    }
+
+    private fun deleteSelfProfile(p: PlayerState, withdrawConsent: Boolean): List<Outbound> {
+        val had = selfProfiles.remove(p.id) != null || p.selfEnrolled
+        clearSelfProfile(p)
+        if (withdrawConsent) p.visualConsent = false
+        dirty = true
+        return if (had || withdrawConsent) listOf(Outbound(Proto.ALL, Message.of(Proto.PROFILE_SYNC, "p" to p.id, "del" to true))) else emptyList()
+    }
+
+    /** Host validates and distributes a player's own numeric profile; sender id must match package id. */
+    private fun handleProfile(p: PlayerState, msg: Message, now: Long): List<Outbound> {
+        fun reject(reason: String) = listOf(Outbound(p.id, Message.of(Proto.INFO, "text" to "Self-enrollment rejected: $reason")))
+        if (settings.idMode != IdMode.VISUAL) return reject("not_visual_mode")
+        if (now - (lastProfileMs[p.id] ?: 0L) < 1500L) return reject("too_fast")
+        lastProfileMs[p.id] = now
+        val pkg = msg.str("pkg")
+        val profile = SelfEnrollment.decode(pkg) ?: return reject("invalid_profile")
+        if (profile.playerId != p.id) return reject("player_mismatch")
+        if (!profile.isUsable(now, code)) return reject("expired_or_no_consent")
+        selfProfiles[p.id] = pkg
+        p.visualConsent = true
+        p.selfEnrolled = true
+        p.selfProfileViews = profile.viewCount
+        p.selfProfileChecksum = profile.checksum
+        dirty = true
+        return listOf(
+            Outbound(Proto.ALL, Message.of(Proto.PROFILE_SYNC, "p" to p.id, "pkg" to pkg, "views" to profile.viewCount)),
+            Outbound(p.id, Message.of(Proto.INFO, "text" to "Self-enrollment shared ✓ (${profile.viewCount} views)"))
+        )
+    }
+
+    /** Profiles a newly joined/reconnected phone needs, sent only to that phone. */
+    fun profileMessagesFor(playerId: Int): List<Outbound> =
+        selfProfiles.entries.sortedBy { it.key }.map { (id, pkg) ->
+            Outbound(playerId, Message.of(Proto.PROFILE_SYNC, "p" to id, "pkg" to pkg, "views" to (players[id]?.selfProfileViews ?: 0)))
+        }
+
+    fun selfProfileCount(): Int = selfProfiles.size
 
     /** Returns null if the event may proceed, otherwise a short reason. Also advances the per-player sequence. */
     private fun gate(p: PlayerState, msg: Message, now: Long, needAlive: Boolean = true): String? {
@@ -435,6 +490,8 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         if (phase != Phase.RUNNING) return
         phase = Phase.ENDED
         endReason = reason
+        for (p in players.values) out.addAll(deleteSelfProfile(p, withdrawConsent = false))
+        selfProfiles.clear()
         out.add(Outbound(Proto.ALL, Message.of(Proto.END, "reason" to reason)))
         out.addAll(snapshots(now))
     }
@@ -447,7 +504,10 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
 
     private fun removeOrDisconnect(id: Int, now: Long, out: MutableList<Outbound>) {
         val p = players[id] ?: return
-        if (phase == Phase.LOBBY && id != hostId) players.remove(id) else {
+        if (phase == Phase.LOBBY && id != hostId) {
+            out.addAll(deleteSelfProfile(p, withdrawConsent = true))
+            players.remove(id)
+        } else {
             p.connected = false
             p.disconnectedAt = now
             p.sprinting = false
@@ -515,6 +575,11 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
                 }
             }
         }
+        val expired = selfProfiles.entries.filter { (id, pkg) ->
+            val profile = SelfEnrollment.decode(pkg)
+            profile == null || !profile.isUsable(now, code) || players[id]?.visualConsent != true
+        }.map { it.key }
+        for (id in expired) players[id]?.let { out.addAll(deleteSelfProfile(it, withdrawConsent = false)) }
         if (now - lastSnapMs >= 1000 || (dirty && now - lastSnapMs >= 250)) out.addAll(snapshots(now))
         return out
     }
@@ -549,7 +614,8 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
             if (p.visualConsent) flags = flags or 16
             if (p.sprinting) flags = flags or 32
             if (p.healUntil > now) flags = flags or 64
-            f["p$i"] = "${p.id},${p.team},${p.hp},${p.shield},${p.ammo[0]},${p.ammo[1]},${p.activeSlot},${p.kills},${p.deaths},${p.assists},$flags,${p.grenades},${p.medical},${p.stamina.toInt()},${p.flashbangs},${p.smokes}"
+            if (p.selfEnrolled) flags = flags or 128
+            f["p$i"] = "${p.id},${p.team},${p.hp},${p.shield},${p.ammo[0]},${p.ammo[1]},${p.activeSlot},${p.kills},${p.deaths},${p.assists},$flags,${p.grenades},${p.medical},${p.stamina.toInt()},${p.flashbangs},${p.smokes},${p.selfProfileViews}"
             f["n$i"] = p.name
             f["w$i"] = p.primary
             i++

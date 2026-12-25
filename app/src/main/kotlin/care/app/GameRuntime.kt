@@ -312,7 +312,7 @@ class GameRuntime(
     fun uiTick() {
         val nowWall = System.currentTimeMillis()
         orientation.screenRotationDeg = screenRotationDegrees()
-        if (visualTracker != null && nowWall - lastConsentSync > 500) { lastConsentSync = nowWall; visualService.syncConsent(mirror.view) }
+        if (visualTracker != null && nowWall - lastConsentSync > 500) { lastConsentSync = nowWall; visualService.syncConsent(mirror.view); visualService.syncProfiles(mirror.profiles, mirror.view) }
         mirror.weapon.tickReload(nowWall, currentWeapon())
         val v = mirror.view ?: return
         // feed-driven feedback

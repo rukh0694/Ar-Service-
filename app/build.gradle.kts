@@ -11,8 +11,8 @@ android {
         applicationId = "care.ar.game"
         minSdk = 30
         targetSdk = 34
-        versionCode = 22
-        versionName = "2.8.0-r"
+        versionCode = 23
+        versionName = "2.9.0-s"
         // Milestone P: arm64-only. Realme C61 and vivo Y03 are arm64; dropping armeabi-v7a halves native libs. 32-bit-only phones are no longer supported (documented tradeoff).
         ndk { abiFilters += listOf("arm64-v8a") }
     }

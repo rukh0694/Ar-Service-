@@ -109,7 +109,7 @@ class Message(val type: String, val fields: Map<String, String> = emptyMap()) {
 
 /** Protocol constants. Bump VERSION whenever a message layout changes incompatibly. */
 object Proto {
-    const val VERSION = 3
+    const val VERSION = 4
     const val MAX_LINE = 16384
     const val TCP_PORT = 47821
     const val DISCOVERY_PORT = 47822
@@ -127,6 +127,8 @@ object Proto {
     const val MEDICAL = "MEDICAL"
     const val SPRINT = "SPRINT"
     const val LEAVE = "LEAVE"
+    const val PROFILE = "PROFILE"
+    const val PROFILE_DELETE = "PROFILEDEL"
 
     // host -> client
     const val WELCOME = "WELCOME"
@@ -143,4 +145,5 @@ object Proto {
     const val BOOM = "BOOM"
     const val GEAR_FX = "GEARFX"
     const val HEAL = "HEAL"
+    const val PROFILE_SYNC = "PROFILESYN"
 }

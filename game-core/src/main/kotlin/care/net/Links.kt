@@ -56,6 +56,8 @@ abstract class BaseLink {
     fun medical() = send(Message.of(Proto.MEDICAL, "seq" to nextSeq(), "ts" to ts()))
     fun sprint(on: Boolean) = send(Message.of(Proto.SPRINT, "seq" to nextSeq(), "ts" to ts(), "on" to on))
     fun lobby(vararg kv: Pair<String, Any>) = send(Message.of(Proto.LOBBY, *kv))
+    fun sendSelfProfile(pkg: String) = send(Message.of(Proto.PROFILE, "pkg" to pkg))
+    fun deleteSelfProfile() = send(Message.of(Proto.PROFILE_DELETE))
 }
 
 /** Threaded TCP server: one reader and one writer thread per connection, bounded outgoing queues. */
@@ -250,6 +252,7 @@ class HostNode(
         server.send(connId, Message.of(Proto.WELCOME, "id" to r.id, "ver" to Proto.VERSION, "hts" to now, *engine.settings.toFields()).encode())
         val snaps = synchronized(lock) { engine.snapshots(now) }
         deliver(snaps)
+        deliver(synchronized(lock) { engine.profileMessagesFor(r.id) })
     }
 
     override fun onClosed(connId: Int) {
@@ -262,7 +265,14 @@ class HostNode(
     }
 
     // --- host-only controls (always local; no remote client can call these)
-    fun updateSettings(s: MatchSettings): String? = synchronized(lock) { engine.updateSettings(s) }
+    fun updateSettings(s: MatchSettings): String? {
+        val before = synchronized(lock) { engine.players.keys.toList() }
+        val err = synchronized(lock) { engine.updateSettings(s) }
+        if (err == null && s.idMode != IdMode.VISUAL) {
+            deliver(before.map { Outbound(Proto.ALL, Message.of(Proto.PROFILE_SYNC, "p" to it, "del" to true)) })
+        }
+        return err
+    }
     fun assignTeam(id: Int, team: Int): String? = synchronized(lock) { engine.assignTeam(id, team) }
     fun kick(id: Int) { val out = synchronized(lock) { engine.kick(id, clock()) }; deliver(out) }
     fun startMatch(requireReady: Boolean = true): String? {
