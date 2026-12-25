@@ -33,6 +33,7 @@ class MainActivity : AppCompatActivity() {
     var session: MatchSession? = null
     val visualService: VisualService get() = (application as CareApp).visualService
     var game: GameScreen? = null
+    var solo: SoloScreen? = null
     var screen = "menu"
     val handler = Handler(Looper.getMainLooper())
     private var pendingCamera: (() -> Unit)? = null
@@ -108,12 +109,14 @@ class MainActivity : AppCompatActivity() {
         view.requestApplyInsets()
     }
 
-    fun stopGameIfAny() { game?.stop(); game = null }
+    fun stopGameIfAny() { game?.stop(); game = null; solo?.stop(); solo = null }
 
     private fun onBack() {
         when (screen) {
             "menu" -> finish()
             "game" -> game?.confirmExit()
+            "solo" -> solo?.confirmExit()
+            "solo_setup", "solo_results" -> showPlay()
             "hudeditor" -> showSettings()
             "lobby", "results" -> confirmLeave()
             "join", "create" -> showPlay()
@@ -143,12 +146,14 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
         // Camera must never keep running in the background: leaving the app during play ends the local camera use.
         if (screen == "game") { game?.stop() }
+        if (screen == "solo") { solo?.stop() }
         if (screen == "visualcapture") stopVisualCapture() // camera never stays on in the background
     }
 
     override fun onStart() {
         super.onStart()
         if (screen == "game") { val g = game; if (g != null) g.start() }
+        if (screen == "solo") { solo?.resumeView() }
     }
 
     override fun onDestroy() {
@@ -205,6 +210,37 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    fun startSolo(difficulty: care.core.SoloDifficulty) {
+        ensureCamera {
+            stopGameIfAny()
+            handler.removeCallbacksAndMessages(null)
+            val s = SoloScreen(this, difficulty)
+            screen = "solo"; solo = s
+            applyMatchLandscape()
+            setContentView(s.root)
+            s.start()
+        }
+    }
+    fun leaveSolo() { stopGameIfAny(); showPlay() }
+    fun showSoloResults(s: SoloScreen) {
+        val e = s.engine
+        stopGameIfAny()
+        applyPortrait()
+        val (xp, coins) = e.rewards()
+        prefs.xp += xp; prefs.coins += coins
+        val victory = e.phase == care.core.SoloPhase.VICTORY
+        prefs.addHistory("Solo ${e.difficulty.label}: ${if (victory) "VICTORY" else "Game over"} wave ${e.wave} score ${e.score}")
+        val (root, c) = Ui.page(this, if (victory) "🏆 SOLO VICTORY" else "SOLO GAME OVER", "Drone waves • ${e.difficulty.label}", prefs.largeText) { showPlay() }
+        val card = Ui.card(this)
+        card.addView(Ui.tv(this, prefs.playerName, 22f, Ui.ACCENT, true))
+        card.addView(Ui.note(this, "Wave reached: ${e.wave}/${e.totalWaves}\nScore: ${e.score}\nDrones down: ${e.kills}\nAccuracy: ${e.accuracy()}% (${e.hits}/${e.shots})\nTime: ${e.elapsedMs(System.currentTimeMillis()) / 1000}s\nRewards: +$xp XP • +$coins C-Coins\nLevel ${care.core.Progression.levelForXp(prefs.xp)} • ${prefs.coins} C-Coins", Ui.TEXT))
+        c.addView(card, Ui.lp(top = 8))
+        c.addView(Ui.btn(this, "▶ PLAY SOLO AGAIN", true, true) { showSoloSetup() }, Ui.lp(top = 12))
+        c.addView(Ui.btn(this, "Free For All") { showCreatePreset(care.core.MatchMode.FFA) }, Ui.lp(top = 8))
+        c.addView(Ui.btn(this, "Teams 3v3") { showCreatePreset(care.core.MatchMode.SQUAD) }, Ui.lp(top = 8))
+        c.addView(Ui.btn(this, "Home") { showMenu() }, Ui.lp(top = 8))
+        setScreen("solo_results", root)
+    }
     fun showResults(hostLost: Boolean) {
         val s = session ?: return showMenu()
         stopGameIfAny()

@@ -4,7 +4,17 @@ Offline augmented-reality multiplayer game. The live camera is the battlefield, 
 virtual 3D, and phones talk over local Wi-Fi or hotspot. No internet, account or cloud is used
 during a match.
 
-## Current milestone: P (v2.6.0-p)
+## Current milestone: Q (v2.7.0-q)
+- **Solo Mode:** Home/Play SOLO entry, portrait setup with safety warning and difficulty,
+  landscape complete-screen 1x camera drone waves (Scout/Weaver/Striker/Bulwark, Aegis Prime
+  boss every 5 waves, 10 waves to victory), orientation-anchored original 3D-look drones,
+  player HP/shield, AIM/FIRE/SCOPE/auto-reload/gear/medical/switch, hit markers, damage
+  numbers, tracers, recoil, score/XP/C-Coins, Patch/Shield/Rapid/Overcharge powerups,
+  pause/game-over/victory results. On-device RTMO person detection pauses firing in Solo
+  (no facial recognition). Protocol unchanged (3); multiplayer unaffected.
+- Phone verification pending. See docs/PHONE_TEST_PLAN_Q.md.
+
+## Previous milestone: P (v2.6.0-p)
 - Light Wars AR-style experience overhaul with ORIGINAL CARE assets/names/layout: home screen
   with level/XP/coins, Free For All / Teams squad creation, nearby squad join + 4-letter code,
   squad room, 12-blaster Armory, 6-slot Gunsmith, AIM/FIRE HUD, optic zoom, gear cycle

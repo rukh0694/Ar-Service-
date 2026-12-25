@@ -40,6 +40,7 @@ fun MainActivity.showMenu() {
     row1.addView(Ui.btn(this, "FREE FOR ALL") { showCreatePreset(MatchMode.FFA) }, Ui.lp(0, Ui.WRAP, 0, 1f))
     row1.addView(Ui.btn(this, "TEAMS 3v3") { showCreatePreset(MatchMode.SQUAD) }, Ui.lp(0, Ui.WRAP, 0, 1f).also { it.leftMargin = Ui.dp(8) })
     hero.addView(row1, Ui.lp(top = 8))
+    hero.addView(Ui.btn(this, "SOLO  •  drone waves + boss", true, true) { showSoloSetup() }, Ui.lp(top = 8))
     hero.addView(Ui.btn(this, "JOIN SQUAD  •  enter 4-letter code") { showJoin() }, Ui.lp(top = 8))
     c.addView(hero, Ui.lp(top = 8))
     fun item(title: String, sub: String, onClick: () -> Unit) {
