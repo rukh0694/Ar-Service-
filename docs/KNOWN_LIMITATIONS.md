@@ -3,8 +3,9 @@
 Honest status: implemented and unit-tested, NOT yet verified on physical phones.
 GitHub APK build has not been confirmed green by Ajmal yet.
 
-1. Face Identity / Person Re-ID thresholds are uncalibrated. Accuracy, range and
-   wrong-name rate are unknown until phone testing. UNKNOWN is preferred over guessing.
+1. Visual ID thresholds are uncalibrated. Detection/matching accuracy, range,
+   false-identity rate, FPS, RAM, battery and heat on Realme C61/vivo Y03 are unmeasured.
+   Similar clothing will produce UNKNOWN by design.
 2. Person detection uses OpenCV HOG (older detector): best on upright full bodies;
    partial/occluded people may be missed. A learned detector/Re-ID model is the
    proposed upgrade if phone results are weak.
@@ -21,7 +22,7 @@ GitHub APK build has not been confirmed green by Ajmal yet.
    with simulation/instrumentation only; not physically proven.
 8. Host cannot physically verify hits (no camera video between players by design);
    anti-cheat is bounded host validation, not proof.
-9. Face models (YuNet/SFace) are fetched and hash-verified at build time, not in the
+9. The RTMO-m visual model is fetched at build time, not in the
    source ZIP; the workflow fails visibly if they cannot be obtained.
 10. Additional portrait-screen screenshots from Ajmal are still outstanding; portrait
     layout follows the manual until he supplies them.

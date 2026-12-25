@@ -30,18 +30,12 @@ TESTED|UI|Graphics profiles never change game rules|Milestone M profiles change 
 DEVICE|UI|Diagnostics: FPS, temperature, tracking, network, support report|Written; not run on a phone.
 DEVICE|UI|Full HUD editor + settings (Milestone N)|Settings opens a landscape HUD editor: drag Pause, Settings, FIRE, RUN, ADS, SCOPE, RELOAD, GRENADE, MEDICAL and SWITCH anywhere; per-button size 60-160% and opacity 25-100%; auto-save and reset to original layout. HUD panel size, name, profile, text size, audio and vibration remain in Settings. Not yet verified on a phone.
 PARTIAL|Network|Anti-cheat|Bounded rules only. The host cannot see camera feeds, so hits cannot be physically verified.
-DEVICE|Face|Embedding similarity matching with thresholds (never guesses)|Decision logic (unknown / below-threshold / ambiguous / duplicate) passes LOGIC tests on synthetic numbers. That is NOT evidence of real recognition accuracy.
-DEVICE|Face|Identity tracking with votes: HIGH / MEDIUM / LOW / UNKNOWN / LOST|Voting and duplicate-rejection logic passes logic tests on synthetic numbers; real behaviour unmeasured.
-TESTED|Face|Deletion rules and retention policy (logic)|Withdraw consent, delete one/all, leave match, match end, stale purge at startup. Deterministic logic, no models needed.
-TESTED|Face|Recognised face maps to the same player ID used by markers|Same targeting and host-validated hit path (deterministic logic).
-DEVICE|Face|Face detection (YuNet) and embedding (SFace/MobileFaceNet) on a phone|Code compiled against the OpenCV 4.9.0 Java API. The models were never executed here. Accuracy and range are NOT measured.
-DEVICE|Face|Camera frame conversion, enrollment camera screen, in-game face labels|Written; never run on a phone.
-DEVICE|Face|Keystore AES-GCM encrypted template storage|Written; never run on a phone. Falls back to memory-only, never plaintext.
-DEVICE|Face|Face recognition range, accuracy, FPS and battery use|NOT measured. Do not assume any figure.
-PARTIAL|Face|Anti-spoofing|Basic motion/geometry check plus head-turn enrollment. It cannot guarantee liveness and can be fooled (e.g. a video).
-DEVICE|Identification|Face Identity + Person Re-ID (Milestone D)|YuNet/SFace face recognition with consent and encrypted templates, HOG person detection, body-view appearance Re-ID (front/back/left/right/walking), unified tracking with HIGH/MEDIUM/LOW/LOST/UNKNOWN. Thresholds uncalibrated; not yet verified on a phone. Marker Mode remains default.
-NONE|Face|MobileFaceNet as TFLite|SFace (a MobileFaceNet model) as ONNX through OpenCV is used instead: no new dependency, licensed, documented in docs/MODELS.md.
-NONE|Face|Per-person distance calibration|Not implemented.
+DEVICE|Identification|Visual ID multi-person detection + body keypoints (Milestone O)|RTMO-m one-stage pose model (OpenMMLab MMPose, Apache-2.0) via ONNX Runtime, 640x640 letterbox, person boxes + COCO-17 keypoints; head points discarded. Not yet verified on a phone.
+DEVICE|Identification|Visual ID clothing/appearance matching|Chest/leg colour histograms, left/right chest pattern, texture and body proportions matched only against consenting participants registered for this match (front/back/left/right/walking). Threshold/margin/votes prefer UNKNOWN over a wrong name. Accuracy unmeasured.
+TESTED|Identification|Visual tracker confidence states|HIGH/MEDIUM/LOW/UNKNOWN/LOST, duplicate-identity rejection, crossing/occlusion/re-entry logic tested on synthetic detections. Real accuracy not measured.
+TESTED|Identification|Visual registration deletion|Memory-only descriptors deleted on consent withdrawal, leave, match end and app close. No photo or camera footage stored or sent.
+DEVICE|Identification|Visual ID range, accuracy, FPS, RAM, battery and heat|NOT measured. Must be tested on Realme C61 and vivo Y03. 24-player identification is not claimed.
+DEVICE|Identification|Marker Mode temporary retention|Marker codes remain available only to compare against Visual ID until Ajmal approves removal.
 DEVICE|Display|Portrait outside matches, landscape during matches (B1)|Manifest declares sensorPortrait; MainActivity switches to sensor-landscape only for the match screen and restores portrait on exit/results. Not yet verified on a phone.
 DEVICE|Display|Complete-screen landscape 1.0x camera (Milestone N)|Standard rear lens, zoom explicitly set to 1.0x, match preview/analysis shaped to the complete landscape phone aspect as closely as the camera allows, FILL_CENTER with no black bars/no stretch/minimum edge crop, system bars hidden in match, and one PreviewTransform shared with overlays/crosshair. Not yet verified on a phone.
 DEVICE|Display|Screenshot-matched HUD (Milestone C)|Blue/Red score panels, match/timer, roster, kill feed, name/HP plates with corner brackets, HP/ammo panels, utility slots, FIRE/Run/ADS/Reload/Switch/Pause/Settings controls. Scope/Grenade/Medical are active (Milestones F/G). Not yet verified on a phone.

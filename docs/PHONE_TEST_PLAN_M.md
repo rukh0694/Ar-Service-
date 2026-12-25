@@ -1,7 +1,6 @@
 # CARE Milestone M phone test plan — maximum graphics
 
 Build: version 2.3.1-m-fix. GitHub step must say "Milestone M maximum graphics".
-Direct APK and GitHub APK must both contain face models and Milestone M 4K graphics.
 
 1. Install over the fixed Milestone L APK. Confirm the safety screen/menu opens.
 2. Open Settings. Graphics should already be MAX after updating.

@@ -58,9 +58,7 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
         val me = v.player(rt.link.myId)
         if (profile.effectsLevel >= 4) drawMaximumGrade(c, W, H, now)
         val views = rt.views()
-        if (rt.faceMode) {
-            if (rt.personViews().isNotEmpty()) drawPersons(c, v, me, W, H) else drawFaces(c, v, me, W, H)
-        } else drawTracks(c, v, me, views, W, H)
+        if (rt.visualMode) drawPersons(c, v, me, W, H) else drawTracks(c, v, me, views, W, H)
         drawCrosshair(c, v, me, views, W, H)
         if (scopeZoom > 1f) drawScope(c, W, H)
         drawTopHud(c, v, W)
@@ -152,44 +150,6 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
         if (rt.duplicateIds.isNotEmpty()) label(c, "Duplicate marker ${rt.duplicateIds.joinToString { "#$it" }} seen — ignored", W / 2f, H * 0.18f, Ui.YELLOW, 12f, Paint.Align.CENTER)
     }
 
-    /**
-     * Face Identity Mode labels. A name is shown ONLY for an enrolled, consented player whose identity passed the
-     * vote/threshold/duplicate rules; every other face is "UNKNOWN FACE". Distance is a rough face-size estimate.
-     */
-    private fun drawFaces(c: Canvas, v: MatchView, me: PlayerView?, W: Int, H: Int) {
-        if (rt.uw == 0) return
-        val s = transform(W, H).scale
-        for (f in rt.faceViews()) {
-            val (x, y) = toScreen(f.u, f.v, W, H)
-            val hw = (f.wN * rt.uw * s / 2).toFloat().coerceAtLeast(16f * d); val hh = (f.hN * rt.uh * s / 2).toFloat().coerceAtLeast(16f * d)
-            val p = f.playerId?.let { v.player(it) }
-            val spoof = f.liveness == care.face.Liveness.SUSPECT
-            val color: Int
-            val title: String
-            if (p == null) { color = Ui.GREY; title = "UNKNOWN FACE" }
-            else {
-                val mate = me != null && v.sameTeam(me, p) && p.id != me.id
-                color = if (v.settings.mode == MatchMode.SQUAD) Ui.teamColor(p.team) else Ui.RED
-                title = (if (mate) "ALLY " else "") + p.name + (if (!p.alive) " (down)" else "")
-            }
-            val dashedLook = f.state == care.face.FaceState.LOW || f.state == care.face.FaceState.LOST || spoof
-            val paint = if (dashedLook) dashed else stroke
-            paint.color = if (f.state == care.face.FaceState.LOST) Ui.color(color, 120) else color
-            drawCornerBracket(c, x, y, max(hw, hh), paint)
-            drawNamePlate(c, title, if (p != null) "${p.hp} HP" else "UNKNOWN", x, y - hh, color)
-            val sb = StringBuilder()
-            if (p != null) {
-                sb.append(f.state.label.uppercase())
-                if (!f.distM.isNaN()) sb.append(" • ~%.0f m ±%.0f (face-size est.)".format(f.distM, max(1.0, f.sigmaM)))
-                if (f.ageMs > 500) sb.append(" • ${"%.1f".format(f.ageMs / 1000.0)}s old")
-            } else sb.append("UNKNOWN • not targetable")
-            label(c, sb.toString(), x - hw, y - hh - pt(2f), Ui.TEXT, 11f)
-            if (spoof && p != null) label(c, "photo-like motion: not targetable", x - hw, y + hh + pt(14f), Ui.YELLOW, 11f)
-        }
-        if (rt.faceError != null) label(c, "Face engine: ${rt.faceError}", W / 2f, H * 0.18f, Ui.RED, 12f, Paint.Align.CENTER)
-        else if (rt.faceViews().isEmpty()) label(c, "Face Identity Mode: no faces in view", W / 2f, H * 0.18f, Ui.MUTED, 11f, Paint.Align.CENTER, 90)
-    }
-
     /** Screenshot-style corner bracket around a tracked player. */
     private fun drawDamageVignette(c: Canvas, W: Int, H: Int, strength: Float) {
         val a = (105 * strength.coerceIn(0f, 1f)).toInt()
@@ -234,10 +194,15 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
     }
 
     /** Milestone D: body brackets with identity state/source. UNKNOWN is shown, never guessed. */
+    /**
+     * Visual ID labels: body bracket + body-point skeleton. A name is shown only for a
+     * registered, consenting participant whose appearance evidence passed the tracker
+     * rules; everyone else is UNKNOWN and not targetable.
+     */
     private fun drawPersons(c: Canvas, v: MatchView, me: PlayerView?, W: Int, H: Int) {
         if (rt.uw == 0) return
         val t = transform(W, H)
-        for (pv in rt.personViews()) {
+        for (pv in rt.visualViews()) {
             val cx = t.toScreenX(pv.u); val cy = t.toScreenY(pv.v)
             val hw = (pv.wN * rt.uw * t.scale / 2).toFloat().coerceAtLeast(18f * d)
             val hh = (pv.hN * rt.uh * t.scale / 2).toFloat().coerceAtLeast(36f * d)
@@ -247,22 +212,53 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
                 v.settings.mode == MatchMode.SQUAD -> Ui.teamColor(pl.team)
                 else -> Ui.RED
             }
-            val paint = if (pv.state == care.face.FaceState.LOW || pv.state == care.face.FaceState.LOST) dashed else stroke
-            paint.color = if (pv.state == care.face.FaceState.LOST) Ui.color(color, 120) else color
-            // body corner bracket (rectangular, taller than wide)
+            val paint = if (pv.state == care.visual.IdentityState.LOW || pv.state == care.visual.IdentityState.LOST) dashed else stroke
+            paint.color = if (pv.state == care.visual.IdentityState.LOST) Ui.color(color, 120) else color
             val armX = hw * 0.5f; val armY = hh * 0.3f
             val l = cx - hw; val rr = cx + hw; val top = cy - hh; val bot = cy + hh
             c.drawLine(l, top, l + armX, top, paint); c.drawLine(l, top, l, top + armY, paint)
             c.drawLine(rr - armX, top, rr, top, paint); c.drawLine(rr, top, rr, top + armY, paint)
             c.drawLine(l, bot - armY, l, bot, paint); c.drawLine(l, bot, l + armX, bot, paint)
             c.drawLine(rr, bot - armY, rr, bot, paint); c.drawLine(rr - armX, bot, rr, bot, paint)
+            drawSkeleton(c, pv, t, color)
             val mate = pl != null && me != null && v.sameTeam(me, pl) && pl.id != me.id
             val title = if (pl == null) "UNKNOWN" else (if (mate) "ALLY " else "") + pl.name + if (!pl.alive) " (down)" else ""
             drawNamePlate(c, title, if (pl != null) "${pl.hp} HP" else "UNKNOWN", cx, top, color)
             val dist = if (pv.distM.isNaN()) "" else " • ~%.0f m ±%.0f".format(pv.distM, max(0.5, pv.sigmaM))
-            label(c, "${pv.state.label.uppercase()} • ${pv.source.name}$dist", cx, bot + pt(16f), Ui.TEXT, 11f, Paint.Align.CENTER)
+            label(c, "${pv.state.name} • ${pv.source.name}$dist", cx, bot + pt(16f), Ui.TEXT, 11f, Paint.Align.CENTER)
         }
-        if (rt.faceError != null) label(c, "Face engine: ${rt.faceError}", W / 2f, H * 0.18f, Ui.RED, 12f, Paint.Align.CENTER)
+        if (rt.visualError != null) label(c, "Visual ID model: ${rt.visualError}", W / 2f, H * 0.18f, Ui.RED, 12f, Paint.Align.CENTER)
+        else if (rt.visualViews().isEmpty()) label(c, "Visual ID: no people detected", W / 2f, H * 0.18f, Ui.MUTED, 11f, Paint.Align.CENTER, 90)
+    }
+
+    private fun drawSkeleton(c: Canvas, pv: care.visual.VisualPersonView, t: PreviewTransform, color: Int) {
+        val bones = arrayOf(
+            5 to 6, 5 to 7, 7 to 9, 6 to 8, 8 to 10,
+            5 to 11, 6 to 12, 11 to 12, 11 to 13, 13 to 15, 12 to 14, 14 to 16
+        )
+        val bonePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE; strokeWidth = 2f * d; this.color = Ui.color(color, 190)
+        }
+        fun point(i: Int): Pair<Float, Float>? {
+            val k = pv.keypointsN.getOrNull(i) ?: return null
+            if (k.score < 0.30) return null
+            return Pair(t.toScreenX(k.x), t.toScreenY(k.y))
+        }
+        for ((a, b) in bones) {
+            val pa = point(a); val pb = point(b)
+            if (pa != null && pb != null) c.drawLine(pa.first, pa.second, pb.first, pb.second, bonePaint)
+        }
+        // Derived neck/head position from shoulders; no facial points are used.
+        val ls = point(5); val rs = point(6)
+        if (ls != null && rs != null) {
+            val neckX = (ls.first + rs.first) / 2; val neckY = (ls.second + rs.second) / 2
+            val headY = neckY - abs(ls.first - rs.first) * 0.55f
+            c.drawLine(neckX, neckY, neckX, headY, bonePaint)
+            fill.color = Ui.color(color, 220)
+            c.drawCircle(neckX, headY, 3.5f * d, fill)
+        }
+        fill.color = Ui.color(color, 220)
+        for (i in care.visual.BodyPoint.USED) point(i)?.let { c.drawCircle(it.first, it.second, 2.6f * d, fill) }
     }
 
     /** Milestone F scope view: circular vignette + mil-dot reticle over the magnified live scene. */
@@ -372,10 +368,10 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
         }
         centred(c, "MATCH ${v.code}", W / 2f, top + pt(20f), Ui.TEXT, 13f)
         centred(c, fmtTime(v.timeLeftSec(System.currentTimeMillis())), W / 2f, top + pt(48f), Ui.TEXT, 22f)
-        if (rt.faceMode) label(c, "ID: FACE", W / 2f, top + h + pt(16f), Ui.BLUE, 11f, Paint.Align.CENTER)
+        if (rt.visualMode) label(c, "ID: VISUAL (marker-free)", W / 2f, top + h + pt(16f), Ui.BLUE, 11f, Paint.Align.CENTER)
         if (Diag.guardActive) label(c, "PERF GUARD (reduced analysis)", W / 2f, top + h + pt(34f), Ui.YELLOW, 11f, Paint.Align.CENTER)
-        if (!rt.faceMode && !rt.visionAvailable) label(c, "Marker vision unavailable: ${rt.visionError ?: "?"}", W / 2f, top + h + pt(52f), Ui.RED, 12f, Paint.Align.CENTER)
-        else if (!rt.faceMode && rt.cameraError != null) label(c, "Camera error: ${rt.cameraError}", W / 2f, top + h + pt(52f), Ui.RED, 12f, Paint.Align.CENTER)
+        if (!rt.visualMode && !rt.visionAvailable) label(c, "Marker vision unavailable: ${rt.visionError ?: "?"}", W / 2f, top + h + pt(52f), Ui.RED, 12f, Paint.Align.CENTER)
+        else if (!rt.visualMode && rt.cameraError != null) label(c, "Camera error: ${rt.cameraError}", W / 2f, top + h + pt(52f), Ui.RED, 12f, Paint.Align.CENTER)
     }
 
     /** Screenshot right-side team roster (Squad) or top players (FFA). */
@@ -499,7 +495,7 @@ class ArOverlayView(ctx: Context, private val rt: GameRuntime, private val prefs
             "render ${"%.0f".format(Diag.renderFps)} fps | analysis ${"%.0f".format(Diag.analysisFps)} fps ema ${"%.1f".format(Diag.analysisMsEma)} p95 ${"%.1f".format(Diag.analysisStats.p95())} ms | quality ${Diag.qualityLevel}",
             "tracks ${rt.views().size} dets ${rt.lastDetectionCount} | snap #${v.snapSeq} age ${System.currentTimeMillis() - v.recvMs} ms | rtt ${"%.0f".format(rtt)}",
             "cam ${rt.intrinsicsNote}",
-            if (rt.faceMode) "face: ${rt.faceCount} visible, detect ${"%.0f".format(Diag.faceDetectMsEma)} ms embed ${"%.0f".format(Diag.faceEmbedMsEma)} ms embeds ${Diag.faceEmbeds}" else "marker mode",
+            if (rt.visualMode) "visual: ${rt.visualCount} people, RTMO ${"%.0f".format(Diag.visualMsEma)} ms" else "marker mode",
             "orient ${if (rt.orientation.available) (if (rt.orientation.usesMagnetometer) "rotvec" else "game-rotvec") else "NONE"}"
         )
         var y = pt(110f)

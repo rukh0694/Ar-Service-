@@ -27,12 +27,9 @@ Record results in a note and send them back; thresholds in `TrackingConfig` are 
 8. **Performance**: Diagnostics overlay (Settings): note render FPS, analysis ms, temperature after 10 min. 30 FPS is a goal, not a promise.
 9. **Capacity**: any number of phones above 2 is a bonus; 24 needs 24 phones.
 
-# Face Identity Mode: real-device checklist (POSTPONED: the face screens are hidden until `Features.FACE_UI` is switched on; nothing below has been measured)
 
 Do these only with people who agreed to take part. Keep Marker Mode as the control.
 
-1. **Build check:** Device Check shows "Face models ... inside this APK". If not, open the build step "Face models" (the build fails if they cannot be fetched).
-2. **Consent + enrollment** (2 phones, 2 people): (requires enabling Features.FACE_UI in the source) host sets Identification = Face Identity; both tap consent; each phone enrolls the other.
    Note how long enrollment takes, whether the head-turn prompts are understandable, and the quality label shown.
 3. **Retake / delete / withdraw:** retake an enrollment; delete one; withdraw consent on one phone and confirm the other phone shows
    "waiting for their consent" and the person shows as UNKNOWN in play.
@@ -40,11 +37,9 @@ Do these only with people who agreed to take part. Keep Marker Mode as the contr
    name appears (MEDIUM or HIGH) and how long it takes to lock. Repeat outdoors, with and without glasses/cap, backlit, and while walking.
 5. **Unknowns:** a third person (not enrolled/not consented) walks into view: must show UNKNOWN. Try two people close together.
 6. **Wrong-name test:** count any wrong names. Any single wrong name at MEDIUM/HIGH is a failure to report with lighting and distance.
-7. **Photo/video spoof test** (own faces only): hold a printed photo, then a phone screen showing the person. Record whether the label
+7. **Photo/video spoof test** (own visuals only): hold a printed photo, then a phone screen showing the person. Record whether the label
    became "photo-like motion: not targetable". Expect that a video can still pass.
-8. **Combat:** shoot with the crosshair on a recognised face: damage appears on both phones; shots beyond the face range cap are rejected.
-   Confirm the distance label says "face-size est." and compare with a tape measure.
-9. **Performance (Realme C61, vivo Y03):** Settings > Diagnostics overlay: record render FPS, analysis ms, face detect/embed ms,
+8. **Combat:** shoot with the crosshair on a recognised visual: damage appears on both phones; shots beyond the visual range cap are rejected.
+   Confirm the distance label says "visual-size est." and compare with a tape measure.
    temperature and battery drop after 10 minutes in Face mode vs Marker mode. Check that "PERF GUARD" appears when the phone heats up.
-10. **Cleanup:** leave the match; confirm no face data remains (re-open the app: Face Identity Setup shows nobody enrolled).
 11. **Marker Mode regression:** repeat the normal marker match and confirm nothing changed.

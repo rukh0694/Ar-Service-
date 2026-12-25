@@ -9,13 +9,9 @@ import android.os.Vibrator
 import androidx.camera.core.ImageProxy
 import androidx.camera.view.PreviewView
 import care.core.*
-import care.face.FaceDetection
-import care.face.FaceTargets
-import care.face.FaceTracker
-import care.face.FaceView
-import care.face.PersonTargets
-import care.face.PersonTracker
-import care.face.PersonView
+import care.visual.VisualPersonView
+import care.visual.VisualTargets
+import care.visual.VisualTracker
 import care.net.BaseLink
 import care.net.ClientNode
 import care.net.LinkStatus
@@ -65,36 +61,33 @@ class GameRuntime(
     private var thermal = 0
     private var running = false
 
-    // ---- Face Identity Mode (only used when the match rule says FACE; Marker Mode code paths are untouched)
-    private val faceService get() = act.faceService
-    private var faceEngine: FaceEngine? = null
-    private var faceTracker: FaceTracker? = null
-    private var personDetector: PersonDetector? = null
-    private var personTracker: PersonTracker? = null
-    @Volatile private var personViewList: List<PersonView> = emptyList()
-    private var personFrameCounter = 0L
-    fun personViews(): List<PersonView> = personViewList
+    // ---- Visual ID Mode (marker-free body detection + appearance matching)
+    private val visualService get() = act.visualService
+    private var poseEngine: VisualPoseEngine? = null
+    private var visualTracker: VisualTracker? = null
+    @Volatile private var visualViewList: List<VisualPersonView> = emptyList()
+    fun visualViews(): List<VisualPersonView> = visualViewList
     private var converter: FrameConverter? = null
-    private var faceFrameCounter = 0L
-    private var faceIntr: care.core.CameraIntrinsics? = null
-    @Volatile private var faceViewList: List<FaceView> = emptyList()
-    @Volatile var faceError: String? = null
-    @Volatile var faceCount = 0
-    val faceMode: Boolean get() = mirror.view?.settings?.idMode == IdMode.FACE
-    fun faceViews(): List<FaceView> = faceViewList
+    private var visualIntr: care.core.CameraIntrinsics? = null
+    @Volatile var visualError: String? = null
+    @Volatile var visualCount = 0
+    val visualMode: Boolean get() = mirror.view?.settings?.idMode == IdMode.VISUAL
 
     fun start() {
         running = true
         if (audio == null) audio = WeaponAudio(act, prefs)
         orientation.screenRotationDeg = screenRotationDegrees()
         orientation.start()
-        if (faceMode) {
-            val e = faceService.acquireEngine()
-            faceEngine = e
-            if (!e.available) faceError = e.error ?: "face engine unavailable"
-            faceTracker = FaceTracker(faceService.bank) { faceService.bank.enrolledIds() - link.myId }
-            personDetector = PersonDetector()
-            personTracker = PersonTracker(faceService.bodyBank) { faceService.bank.enrolledIds() - link.myId }
+        if (visualMode) {
+            val e = visualService.acquireEngine()
+            poseEngine = e
+            if (!e.available) visualError = e.error ?: "visual pose model unavailable"
+            visualTracker = VisualTracker(visualService.bank) {
+                val v = mirror.view
+                visualService.bank.registeredIds()
+                    .filter { id -> id != link.myId && v?.player(id)?.let { it.visualConsent && it.connected } == true }
+                    .toSet()
+            }
             converter = FrameConverter()
         }
         camera = CameraController(
@@ -112,9 +105,8 @@ class GameRuntime(
         camera?.stop(); camera = null
         orientation.stop()
         detector.release()
-        if (faceEngine != null) { faceEngine = null; faceService.releaseEngine() }
-        converter?.release(); converter = null; faceTracker = null
-        personDetector?.release(); personDetector = null; personTracker = null; personViewList = emptyList()
+        if (poseEngine != null) { poseEngine = null; visualService.releaseEngine() }
+        converter?.release(); converter = null; visualTracker = null; visualViewList = emptyList()
         audio?.release(); audio = null
         Diag.log("game", "runtime stopped, camera released")
     }
@@ -142,7 +134,7 @@ class GameRuntime(
     }
 
     private fun onImage(img: ImageProxy) {
-        if (faceTracker != null) { faceFrame(img); return }
+        if (visualTracker != null) { visualFrame(img); return }
         if (!detector.available) return
         val t0 = SystemClock.elapsedRealtime()
         if (shouldSkip(t0)) { Diag.framesSkipped++; return }
@@ -169,58 +161,37 @@ class GameRuntime(
         Diag.analysisDone((SystemClock.elapsedRealtime() - t0).toDouble(), t0)
     }
 
-    /** Face Identity Mode analysis: detection every Nth frame (N grows when the phone is hot/slow), embeddings only for faces that are due. */
-    private fun faceFrame(img: ImageProxy) {
-        val eng = faceEngine ?: return
-        val tr = faceTracker ?: return
+    /**
+     * Visual ID analysis: RTMO-m multi-person pose detection on the upright frame,
+     * clothing/appearance descriptors from chest/leg regions, then tracking/matching.
+     * In MAX profile every analysis frame is processed; lower profiles may stride under
+     * load and the tracker predicts between detections.
+     */
+    private fun visualFrame(img: ImageProxy) {
+        val eng = poseEngine ?: return
+        val tr = visualTracker ?: return
         val conv = converter ?: return
-        if (!eng.available) return
+        if (!eng.available) { visualError = eng.error; return }
         val t0 = SystemClock.elapsedRealtime()
         refreshQuality(t0)
-        val stride = if (profile == Profile.MAXIMUM) 1 else adaptive.analysisStride
-        tr.loadFactor = stride.toDouble()
-        if (faceFrameCounter++ % stride != 0L) { Diag.framesSkipped++; return }
+        if (profile != Profile.MAXIMUM && shouldSkip(t0)) { Diag.framesSkipped++; return }
         val r = img.imageInfo.rotationDegrees
         val bgr = conv.toUprightBgr(img, r)
-        val td = SystemClock.elapsedRealtime()
-        val dets: List<FaceDetection> = eng.detect(bgr)
-        Diag.faceDetectMsEma = Diag.faceDetectMsEma * 0.9 + (SystemClock.elapsedRealtime() - td) * 0.1
-        val now = SystemClock.elapsedRealtime()
-        val req = tr.begin(now, dets)
-        val embs = HashMap<Int, FloatArray>()
-        if (req.isNotEmpty()) {
-            val te = SystemClock.elapsedRealtime()
-            for (q in req) eng.embed(bgr, dets[q.detIndex])?.let { embs[q.trackId] = it }
-            Diag.faceEmbedMsEma = Diag.faceEmbedMsEma * 0.8 + (SystemClock.elapsedRealtime() - te) / req.size.coerceAtLeast(1) * 0.2
-            Diag.faceEmbeds += embs.size
-        }
-        tr.finish(now, embs)
-        var intr = faceIntr
+        val persons = eng.detect(bgr)
+        var intr = visualIntr
         if (intr == null || intr.imageW != img.width || intr.imageH != img.height) {
-            intr = CameraController.probeIntrinsics(act, img.width, img.height); faceIntr = intr
+            intr = CameraController.probeIntrinsics(act, img.width, img.height); visualIntr = intr
             intrinsicsNote = "${img.width}x${img.height}, f=${"%.0f".format(intr.fPx)} px, ${intr.source}"
         }
-        rot = r; uw = bgr.cols(); uh = bgr.rows(); faceCount = dets.size
-        faceViewList = tr.views(now, uw, uh, intr.fPx)
-        // Milestone D: person detection + body Re-ID + unified tracking (every 3rd processed frame;
-        // HOG is heavier than YuNet, and the tracker predicts between detections).
-        val pd = personDetector; val pt = personTracker
-        if (pd != null && pt != null && pd.available && personFrameCounter++ % (if (profile == Profile.MAXIMUM) 1L else adaptive.personEvery.toLong()) == 0L) {
-            val persons = pd.detect(bgr)
-            val anchors = faceViewList.filter { it.playerId != null && it.hittable }
-                .map { Triple(it.playerId!!, it.u * uw, it.v * uh) }
-            pt.update(now, persons, anchors)
-            personViewList = pt.views(now, uw, uh, intr.fPx)
-        }
+        val now = SystemClock.elapsedRealtime()
+        tr.update(now, persons)
+        rot = r; uw = bgr.cols(); uh = bgr.rows(); visualCount = persons.size
+        visualViewList = tr.views(now, uw, uh, intr.fPx)
         Diag.analysisDone((SystemClock.elapsedRealtime() - t0).toDouble(), t0)
     }
 
     fun views(): List<TrackView> {
-        if (faceTracker != null) {
-            val persons = PersonTargets.toTrackViews(personViewList, uw)
-            if (persons.isNotEmpty()) return persons
-            return FaceTargets.toTrackViews(faceViewList, uw, uh)
-        }
+        if (visualTracker != null) return VisualTargets.toTrackViews(visualViewList, uw)
         return markerViews()
     }
 
@@ -228,7 +199,7 @@ class GameRuntime(
 
     /** Focal length in screen pixels for a view of size W x H (FILL_CENTER complete screen), or null before the first frame. */
     fun screenFocalPx(w: Int, h: Int): Double? {
-        val intr = synchronized(tmLock) { tm?.intr } ?: faceIntr ?: return null
+        val intr = synchronized(tmLock) { tm?.intr } ?: visualIntr ?: return null
         if (uw == 0 || uh == 0) return null
         return intr.fPx * maxOf(w.toDouble() / uw, h.toDouble() / uh) // FILL_CENTER complete-screen scale (Milestone N)
     }
@@ -257,7 +228,7 @@ class GameRuntime(
             val p = v.player(id)
             p != null && p.alive && p.id != me.id && (v.settings.friendlyFire || !v.sameTeam(me, p))
         }
-        val cap = if (faceMode) minOf(w.maxRange, (v.settings.faceMaxRangeM).toDouble()) else w.maxRange
+        val cap = if (visualMode) minOf(w.maxRange, (v.settings.visualMaxRangeM).toDouble()) else w.maxRange
         val inRange = pick != null && pick.distM <= cap * 1.02
         link.fire(mirror.weapon.slot, if (inRange) pick!!.markerId else -1, pick?.distM ?: 0.0, pick?.confidence ?: Confidence.LOST)
         fireFlashUntil = SystemClock.elapsedRealtime() + 90
@@ -328,7 +299,7 @@ class GameRuntime(
     fun uiTick() {
         val nowWall = System.currentTimeMillis()
         orientation.screenRotationDeg = screenRotationDegrees()
-        if (faceTracker != null && nowWall - lastConsentSync > 500) { lastConsentSync = nowWall; faceService.syncConsent(mirror.view) }
+        if (visualTracker != null && nowWall - lastConsentSync > 500) { lastConsentSync = nowWall; visualService.syncConsent(mirror.view) }
         mirror.weapon.tickReload(nowWall, currentWeapon())
         val v = mirror.view ?: return
         // feed-driven feedback

@@ -18,7 +18,6 @@ Build: version 2.4.0-n (versionCode 18), built by GitHub Actions.
 2. Confirm the camera fills the complete phone screen with no black bars and no small square/rectangle.
 3. Confirm the image is not stretched: people/objects keep natural proportions.
 4. Compare with the stock camera app at 1x: CARE should look natural, not very zoomed and not ultra-wide/far.
-5. Confirm crosshair is at screen centre and marker/face brackets stay on the player.
 6. Rotate to the other landscape direction; confirm full-screen view and controls remain usable and outside the camera cutout.
 7. Leave the match; confirm menus return to portrait with system bars visible.
 

@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
  *
  * Milestone K: preview resolution is deliberately separate from analysis resolution.
  * High/Ultra show the sharpest camera image the phone/display can provide while marker,
- * face and person analysis stay at a lower, frame-rate-safe size.
+ * visual person analysis stay at a lower, frame-rate-safe size.
  *
  * B1 changes from v1.2:
  * - The camera is chosen from Camera2 characteristics (CameraCaps), not assumed

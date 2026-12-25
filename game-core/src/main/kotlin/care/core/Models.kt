@@ -3,11 +3,8 @@ package care.core
 enum class MatchMode { FFA, SQUAD }
 enum class Phase { LOBBY, RUNNING, ENDED }
 
-/** How players are recognised by each other's cameras. MARKER is the default and is unchanged by the face feature. */
-enum class IdMode { MARKER, FACE }
-
-/** When enrolled face templates are deleted. Leaving the match/app always deletes them. */
-enum class FaceRetention { MATCH_END, SESSION }
+/** How players are recognised by each other's cameras. VISUAL is marker-free body/appearance matching; MARKER is retained temporarily for comparison. */
+enum class IdMode { MARKER, VISUAL }
 
 /** Tracking / detection confidence. Thresholds live in TrackingConfig and are UNMEASURED defaults. */
 enum class Confidence(val level: Int, val label: String) {
@@ -30,14 +27,13 @@ data class MatchSettings(
     val maxPlayers: Int = 24,
     val teamCount: Int = 2,
     val idMode: IdMode = IdMode.MARKER,
-    /** Face mode only: hits beyond this (estimated) distance are rejected. Face-size distance is rough, so this is a cap, not a measurement. */
-    val faceMaxRangeM: Int = 12,
-    val retention: FaceRetention = FaceRetention.MATCH_END
+    /** Visual mode only: hits beyond this (estimated) distance are rejected. Body-height distance is rough, so this is a cap, not a measurement. */
+    val visualMaxRangeM: Int = 12
 ) {
     fun toFields(): Array<Pair<String, Any>> = arrayOf(
         "mode" to mode.name, "dur" to durationSec, "limit" to scoreLimit, "resp" to respawnSec,
         "ff" to friendlyFire, "msz" to markerSizeCm, "max" to maxPlayers, "teams" to teamCount,
-        "idm" to idMode.name, "frng" to faceMaxRangeM, "ret" to retention.name
+        "idm" to idMode.name, "vrng" to visualMaxRangeM
     )
 
     companion object {
@@ -53,8 +49,7 @@ data class MatchSettings(
                 maxPlayers = m.int("max", d.maxPlayers).coerceIn(2, 24),
                 teamCount = m.int("teams", d.teamCount).coerceIn(2, 4),
                 idMode = runCatching { IdMode.valueOf(m.str("idm", d.idMode.name)) }.getOrDefault(d.idMode),
-                faceMaxRangeM = m.int("frng", d.faceMaxRangeM).coerceIn(3, 60),
-                retention = runCatching { FaceRetention.valueOf(m.str("ret", d.retention.name)) }.getOrDefault(d.retention)
+                visualMaxRangeM = m.int("vrng", d.visualMaxRangeM).coerceIn(3, 60)
             )
         }
     }
@@ -92,8 +87,8 @@ class PlayerState(val id: Int, val token: String) {
     var name = "Player"
     var team = 0
     var ready = false
-    /** Face mode: this player explicitly agreed to be enrolled by the other phones. Withdrawable at any time. */
-    var faceConsent = false
+    /** Visual mode: this player explicitly agreed to visual registration by the other phones. Withdrawable at any time. */
+    var visualConsent = false
     var connected = true
     var primary = WeaponCatalog.DEFAULT_PRIMARY
     var hp = PlayerRules.MAX_HP

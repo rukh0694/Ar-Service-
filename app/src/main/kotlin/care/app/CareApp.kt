@@ -8,7 +8,7 @@ class CareApp : Application() {
         private set
     lateinit var caps: DeviceCaps
         private set
-    lateinit var faceService: FaceService
+    lateinit var visualService: VisualService
         private set
 
     override fun onCreate() {
@@ -30,8 +30,7 @@ class CareApp : Application() {
         } catch (e: Exception) {
             Diag.log("weapons", "weapons.cfg unreadable: ${e.message}")
         }
-        faceService = FaceService(this)
-        faceService.purgeStale() // privacy: stale face templates never survive an app start
+        visualService = VisualService(this) // registrations are memory-only and start empty
         Diag.log("app", "started on ${caps.model}, profile ${prefs.graphics}")
     }
 }

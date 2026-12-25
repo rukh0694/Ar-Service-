@@ -9,7 +9,7 @@ class PlayerView(
     val ammo0: Int, val ammo1: Int, val slot: Int, val kills: Int, val deaths: Int, val assists: Int,
     val alive: Boolean, val connected: Boolean, val ready: Boolean, val reloading: Boolean,
     val weapon: String,
-    val faceConsent: Boolean = false,
+    val visualConsent: Boolean = false,
     val grenades: Int = PlayerRules.START_GRENADES,
     val medical: Int = PlayerRules.START_MEDICAL,
     val stamina: Int = 100,

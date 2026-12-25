@@ -109,7 +109,7 @@ class Message(val type: String, val fields: Map<String, String> = emptyMap()) {
 
 /** Protocol constants. Bump VERSION whenever a message layout changes incompatibly. */
 object Proto {
-    const val VERSION = 1
+    const val VERSION = 2
     const val MAX_LINE = 16384
     const val TCP_PORT = 47821
     const val DISCOVERY_PORT = 47822

@@ -11,8 +11,8 @@ android {
         applicationId = "care.ar.game"
         minSdk = 30
         targetSdk = 34
-        versionCode = 18
-        versionName = "2.4.0-n"
+        versionCode = 19
+        versionName = "2.5.0-o"
         // Both phones (Realme C61, vivo Y03) are arm64. armeabi-v7a kept for older 32-bit userspace builds.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a") }
     }
@@ -50,6 +50,8 @@ dependencies {
     implementation("androidx.camera:camera-view:$camerax")
     // OpenCV official Maven package (ArUco marker detection). Pinned.
     implementation("org.opencv:opencv:4.9.0")
+    // ONNX Runtime Android: runs the RTMO-m multi-person pose model on-device (CPU/NNAPI).
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.19.2")
 }
 
 // CARE Milestone M assets are generated, not committed as binaries: the GitHub
@@ -61,14 +63,15 @@ val generateCareAssets by tasks.registering(Exec::class) {
     onlyIf {
         !file("src/main/assets/graphics/menu_bg.png").exists() ||
             !file("src/main/assets/markers/marker_00.png").exists() ||
-            !file("src/main/assets/sounds/fire_rifle.wav").exists()
+            !file("src/main/assets/sounds/fire_rifle.wav").exists() ||
+            !file("src/main/assets/models/rtmo_m_body7_640.onnx").exists()
     }
     commandLine(
         "bash", "-c",
         "python3 -m pip install --quiet pillow numpy opencv-contrib-python-headless && " +
             "python3 tools/generate_graphics_assets.py --force && " +
             "python3 tools/generate_markers.py && " +
-            "python3 tools/generate_sounds.py"
+            "python3 tools/generate_sounds.py && bash tools/fetch_models.sh app/src/main/assets/models"
     )
 }
 tasks.named("preBuild") { dependsOn(generateCareAssets) }

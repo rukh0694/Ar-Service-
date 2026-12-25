@@ -11,9 +11,9 @@ No camera video between players. No internet/cloud/accounts needed for matches.
 Ultimate Master Development Manual V4.0 Muse AI Edition controls gameplay/technical
 requirements; Ajmal's gameplay screenshot controls HUD appearance; his latest
 instructions override conflicts. Portrait outside matches, landscape only in matches.
-Marker Mode + optional marker-free Face Identity (real face recognition + Person
-Re-ID + tracking, UNKNOWN when unsure, consent required, no extra physical markers/
-QR/stickers/wearables, bystanders never identified). Genuine 3D first-person weapons,
+Visual ID marker-free body/appearance matching (UNKNOWN when unsure, consent
+required, no markers/wearables, bystanders never named) + Marker Mode retained
+temporarily for comparison. Genuine 3D first-person weapons,
 real ADS, live scope, recoil, weapon-specific sounds. Run = hold to sprint, ADS and
 firing disabled while sprinting. Grenades start 2, Medical Kits start 3. Removed
 systems/controls stay removed. Honest status labels; never claim unmeasured results;
@@ -21,7 +21,7 @@ never weaken verification checks; handover ZIP after every milestone.
 
 ## 3. Completed milestones
 - A Audit/architecture. B1 Portrait/landscape + standard rear 1.0x camera + letterbox.
-- C Screenshot-matched HUD/controls. D Face Identity + body Re-ID + unified tracking.
+- C Screenshot-matched HUD/controls. D Identification (superseded by O).
 - E OpenGL ES genuine 3D weapons + state animation.
 - F ADS alignment, live 3x digital scope, recoil/bloom, synthesized weapon sounds.
 - G Host-validated Run/stamina, grenade, medical, snapshot sync.
@@ -30,7 +30,7 @@ never weaken verification checks; handover ZIP after every milestone.
 - J This final package: docs audit, master test plan, known limitations.
 
 ## 4. Not yet verified (do not claim)
-GitHub APK build green, install/launch, camera, marker accuracy, face/Re-ID accuracy,
+GitHub APK build green, install/launch, camera, marker accuracy, visual matching accuracy,
 HUD/weapon visuals, scope alignment, sounds, grenade/medical feel, Wi-Fi/hotspot,
 reconnect, FPS/heat/battery, 24-player capacity — all await Ajmal's phone results
 (docs/PHONE_TEST_PLAN_MASTER.md). See docs/KNOWN_LIMITATIONS.md.
@@ -39,8 +39,8 @@ reconnect, FPS/heat/battery, 24-player capacity — all await Ajmal's phone resu
 Orientation: AndroidManifest.xml, MainActivity.kt. Camera: CameraCaps.kt,
 CameraController.kt, PreviewTransform.kt. HUD: GameScreen.kt, ArOverlayView.kt.
 3D weapons: WeaponView.kt, game-core WeaponModels.kt. Audio: WeaponAudio.kt,
-assets/sounds/, tools/generate_sounds.py. Face/Re-ID: FaceEngine.kt, FaceService.kt,
-FaceSetupScreen.kt, PersonDetector.kt, game-core face/. Combat/host: HostEngine.kt,
+assets/sounds/, tools/generate_sounds.py. Visual ID: VisualPoseEngine.kt, VisualService.kt,
+VisualSetupScreen.kt, game-core care/visual/. Combat/host: HostEngine.kt,
 Models.kt, Weapons.kt. Networking: game-core net/Links.kt, MatchSession.kt.
 Performance: Diagnostics.kt, game-core Perf.kt. Docs: docs/.
 
@@ -54,14 +54,14 @@ Static workflow checks pass locally. No physical-device results exist yet.
    (uploading a ZIP does NOT replace it).
 2. Delete older CARE ZIPs from repo root; upload only `CARE-Android-Source-M.zip`.
 3. Actions > Build CARE APK > Run. Step must say "Milestone M maximum graphics";
-   "Fetch face models" must succeed (models are hash-verified, not in the ZIP).
+   model fetch must succeed (RTMO model not in the ZIP).
 4. Download APK artifact, install on Realme C61 + vivo Y03.
 Local build: JDK 17 + Android SDK 34, `./gradlew :game-core:test :app:assembleDebug`.
 
 ## 8. Next work after phone results
-Fix failures by exact step/screenshot; calibrate face/Re-ID thresholds; tune adaptive
+Fix failures by exact step/screenshot; calibrate visual thresholds; tune adaptive
 quality per phone from diagnostics; adjust combat rule values per Ajmal; consider
-learned person/Re-ID model if HOG/classical descriptor is weak; gradual capacity
+stronger appearance model if descriptor is weak; gradual capacity
 testing 2 -> 4 -> more phones toward the 24 target.
 
 
@@ -100,3 +100,18 @@ minimum edge crop, hidden system bars, shared PreviewTransform for overlay.
 Version 2.4.0-n (versionCode 18). Local core/app compile passed, 102/102
 non-network tests passed, static checks passed. GitHub build and phone
 verification are still required; test with docs/PHONE_TEST_PLAN_N.md.
+
+## Milestone O update (25 Dec 2026) - current
+Ajmal directed complete removal of facial recognition and replacement with a
+Light Wars AR-style marker-free system based on its publicly documented mechanism
+(body points + chest/leg clothing colours, on-device, no facial geometry).
+Implemented: RTMO-m multi-person pose detection/keypoints via ONNX Runtime
+(head points discarded), chest/leg appearance descriptors, current-match visual
+registration (front/back/left/right/walking), multi-person tracking with
+crossing/occlusion/duplicate handling, HIGH/MEDIUM/LOW/UNKNOWN/LOST states.
+Marker Mode retained temporarily for comparison; do not remove it without
+Ajmal's approval after testing. Protocol version 2. Version 2.5.0-o.
+Key files: VisualPoseEngine.kt, VisualService.kt, VisualSetupScreen.kt,
+game-core care/visual/VisualId.kt, docs/MODELS.md, docs/PHONE_TEST_PLAN_O.md.
+Phone verification pending: install/launch, registration, front/back/side
+matching, similar clothing, crossing, occlusion, FPS/RAM/heat on C61/Y03.

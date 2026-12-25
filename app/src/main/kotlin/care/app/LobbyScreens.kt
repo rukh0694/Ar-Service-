@@ -31,22 +31,14 @@ private fun MainActivity.rulesForm(holder: Array<MatchSettings>, onChange: (Matc
         mode.text = "Mode: " + if (holder[0].mode == MatchMode.SQUAD) "Squad Match" else "Free For All"
     }
     box.addView(mode, Ui.lp())
-    if (Features.FACE_UI) {
-    val idb = Ui.btn(this, "Identification: " + if (holder[0].idMode == IdMode.FACE) "Face Identity (optional)" else "Marker codes (default)") {}
+    val idb = Ui.btn(this, "Identification: " + if (holder[0].idMode == IdMode.VISUAL) "Visual ID (marker-free)" else "Marker codes (temporary comparison)") {}
     idb.setOnClickListener {
-        upd(holder[0].copy(idMode = if (holder[0].idMode == IdMode.FACE) IdMode.MARKER else IdMode.FACE))
-        idb.text = "Identification: " + if (holder[0].idMode == IdMode.FACE) "Face Identity (optional)" else "Marker codes (default)"
+        upd(holder[0].copy(idMode = if (holder[0].idMode == IdMode.VISUAL) IdMode.MARKER else IdMode.VISUAL))
+        idb.text = "Identification: " + if (holder[0].idMode == IdMode.VISUAL) "Visual ID (marker-free)" else "Marker codes (temporary comparison)"
     }
     box.addView(idb, Ui.lp(top = 8))
-    box.addView(Ui.note(this, "Face Identity needs every player's consent and phone-by-phone enrollment in the lobby; it has no accurate distance, so hits use a rough face-size distance with the range cap below."), Ui.lp())
-    box.addView(Ui.stepper(this, "Face hit range cap", holder[0].faceMaxRangeM, 3, 60, 1, { "$it m" }) { upd(holder[0].copy(faceMaxRangeM = it)) }, Ui.lp(top = 4))
-    val ret = Ui.btn(this, "Face templates: " + if (holder[0].retention == FaceRetention.MATCH_END) "delete at match end" else "keep until I leave (rematch)") {}
-    ret.setOnClickListener {
-        upd(holder[0].copy(retention = if (holder[0].retention == FaceRetention.MATCH_END) FaceRetention.SESSION else FaceRetention.MATCH_END))
-        ret.text = "Face templates: " + if (holder[0].retention == FaceRetention.MATCH_END) "delete at match end" else "keep until I leave (rematch)"
-    }
-    box.addView(ret, Ui.lp(top = 8))
-    }
+    box.addView(Ui.note(this, "Visual ID detects people and body points, then matches chest/leg clothing appearance against players registered for this match. No facial recognition and no markers. Distance is a rough body-height estimate, so hits use the range cap below. Marker codes remain only temporarily for comparison."), Ui.lp())
+    box.addView(Ui.stepper(this, "Visual hit range cap", holder[0].visualMaxRangeM, 3, 60, 1, { "$it m" }) { upd(holder[0].copy(visualMaxRangeM = it)) }, Ui.lp(top = 4))
     box.addView(Ui.stepper(this, "Teams (Squad)", holder[0].teamCount, 2, 4, 1) { upd(holder[0].copy(teamCount = it)) }, Ui.lp(top = 8))
     box.addView(Ui.stepper(this, "Time", holder[0].durationSec / 60, 1, 60, 1, { "$it min" }) { upd(holder[0].copy(durationSec = it * 60)) }, Ui.lp(top = 8))
     box.addView(Ui.stepper(this, "Score limit", holder[0].scoreLimit, 1, 100, 1, { "$it kills" }) { upd(holder[0].copy(scoreLimit = it)) }, Ui.lp(top = 8))
@@ -69,7 +61,7 @@ fun MainActivity.showCreate() {
     val go = Ui.btn(this, "Create match and open lobby", true, true) {}
     go.setOnClickListener {
         go.isEnabled = false; go.text = "Creating…"
-        val s = MatchSession(this, prefs, faceService)
+        val s = MatchSession(this, prefs, visualService)
         Thread {
             try {
                 s.createMatch(holder[0])
@@ -86,7 +78,7 @@ fun MainActivity.showCreate() {
 
 fun MainActivity.showJoin() {
     val (root, c) = Ui.page(this, "Join Match", "Enter the 4-letter code shown on the host phone", prefs.largeText) { session?.shutdown(); session = null; showPlay() }
-    val s = session ?: MatchSession(this, prefs, faceService).also { session = it }
+    val s = session ?: MatchSession(this, prefs, visualService).also { session = it }
     s.beginDiscovery()
     val code = Ui.edit(this, "Match code", prefs.lastCode, caps = true)
     c.addView(code, Ui.lp(top = 8))
@@ -162,7 +154,7 @@ fun MainActivity.showLobby() {
 
     fun rebuild(v: MatchView?) {
         val me = v?.player(link.myId)
-        val sig = v?.players?.joinToString(";") { "${it.id},${it.team},${it.ready},${it.connected},${it.weapon},${it.name},${it.faceConsent}" } + (v?.settings?.idMode) + "|" + (v?.settings?.mode) + (host.toString())
+        val sig = v?.players?.joinToString(";") { "${it.id},${it.team},${it.ready},${it.connected},${it.weapon},${it.name},${it.visualConsent}" } + (v?.settings?.idMode) + "|" + (v?.settings?.mode) + (host.toString())
         if (sig == lastRosterSig) return
         lastRosterSig = sig ?: ""
         rosterBox.removeAllViews()
@@ -171,7 +163,7 @@ fun MainActivity.showLobby() {
         v?.players?.forEach { p ->
             val row = Ui.row(this)
             val team = if (v.settings.mode == MatchMode.SQUAD) Ui.teamName(p.team) else "—"
-            val t = Ui.tv(this, "#${p.id}  ${p.name}${if (p.id == link.myId) " (you)" else ""}\n${team} • ${WeaponCatalog.get(p.weapon).name} • ${readyStatus(p)}${if (Features.FACE_UI && v.settings.idMode == IdMode.FACE) " • face consent ${if (p.faceConsent) "✓" else "✗"}" else ""}", 13f, if (v.settings.mode == MatchMode.SQUAD) Ui.teamColor(p.team) else Ui.TEXT)
+            val t = Ui.tv(this, "#${p.id}  ${p.name}${if (p.id == link.myId) " (you)" else ""}\n${team} • ${WeaponCatalog.get(p.weapon).name} • ${readyStatus(p)}${if (v.settings.idMode == IdMode.VISUAL) " • visual consent ${if (p.visualConsent) "✓" else "✗"}" else ""}", 13f, if (v.settings.mode == MatchMode.SQUAD) Ui.teamColor(p.team) else Ui.TEXT)
             row.addView(t, Ui.lp(0, Ui.WRAP, 0, 1f))
             if (host && v.settings.mode == MatchMode.SQUAD) {
                 row.addView(Ui.btn(this, "Team") {
@@ -192,11 +184,11 @@ fun MainActivity.showLobby() {
         } else if (!rulesBuilt && v != null) {
             rulesBuilt = true
         }
-        if (Features.FACE_UI && v?.settings?.idMode == IdMode.FACE) {
+        if (v?.settings?.idMode == IdMode.VISUAL) {
             val fc = Ui.card(this)
-            fc.addView(Ui.tv(this, "Face Identity Mode", 15f, Ui.BLUE, true))
-            fc.addView(Ui.note(this, "Everyone must consent and enroll the others on their own phone. Your consent: ${if (me?.faceConsent == true) "given ✓" else "not given ✗"}. Enrolled here: ${faceService.bank.enrolledIds().size}.", Ui.TEXT))
-            fc.addView(Ui.btn(this, "Face Identity Setup", true, me?.faceConsent != true) { showFaceSetup() }, Ui.lp(top = 6))
+            fc.addView(Ui.tv(this, "Visual ID Mode (marker-free)", 15f, Ui.BLUE, true))
+            fc.addView(Ui.note(this, "Everyone must consent and register the others' body/clothing views on their own phone. Your consent: ${if (me?.visualConsent == true) "given ✓" else "not given ✗"}. Registered here: ${visualService.bank.registeredIds().size}.", Ui.TEXT))
+            fc.addView(Ui.btn(this, "Visual ID Setup", true, me?.visualConsent != true) { showVisualSetup() }, Ui.lp(top = 6))
             actions.addView(fc, Ui.lp(top = 8))
         }
         actions.addView(Ui.btn(this, "Loadout (weapon)") { showLoadout() }, Ui.lp(top = 8))
@@ -214,7 +206,7 @@ fun MainActivity.showLobby() {
                 live.size < 2 -> "Need at least 2 players."
                 v.settings.mode == MatchMode.SQUAD && teams < 2 -> "Need players on at least 2 teams."
                 others.any { !it.ready } -> "Waiting for: ${others.filter { !it.ready }.joinToString { it.name }}"
-                v.settings.idMode == IdMode.FACE && live.any { !it.faceConsent } -> "Face Identity needs consent from: ${live.filter { !it.faceConsent }.joinToString { it.name }} (or switch to Marker codes)"
+                v.settings.idMode == IdMode.VISUAL && live.any { !it.visualConsent } -> "Visual ID needs consent from: ${live.filter { !it.visualConsent }.joinToString { it.name }} (or switch to Marker codes)"
                 else -> ""
             }
             actions.addView(Ui.btn(this, "START MATCH", why.isEmpty(), true) {
@@ -243,7 +235,7 @@ fun MainActivity.showLobby() {
                 }
                 if (st == LinkStatus.REJECTED || st == LinkStatus.HOST_LOST) { statusView.setTextColor(Ui.RED); handler.postDelayed(this, 700); return }
             } else statusView.text = "${(link as HostNode).playerCount()} player(s) connected • advertising on the local network"
-            if (v?.settings?.idMode == IdMode.FACE) faceService.syncConsent(v) else if (!faceService.bank.isEmpty()) faceService.purge("marker mode")
+            if (v?.settings?.idMode == IdMode.VISUAL) visualService.syncConsent(v) else if (!visualService.bank.isEmpty()) visualService.purge("marker mode")
             rebuild(v)
             if (v != null && v.phase == Phase.RUNNING) { startGame(); return }
             handler.postDelayed(this, 500)

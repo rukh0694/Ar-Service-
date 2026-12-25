@@ -74,9 +74,7 @@ object Diag {
     /** Milestone I: measured analysis-time distribution + adaptive quality level. */
     val analysisStats = care.core.RollingStats()
     @Volatile var qualityLevel = 0
-    @Volatile var faceDetectMsEma = 0.0
-    @Volatile var faceEmbedMsEma = 0.0
-    @Volatile var faceEmbeds = 0L
+    @Volatile var visualMsEma = 0.0
     private var rCount = 0; private var rStart = 0L
     private var aCount = 0; private var aStart = 0L
 
@@ -137,7 +135,7 @@ object Diag {
         try { sb.append(CameraCaps.report(ctx)).append('\n') } catch (t: Throwable) { sb.append("Camera report failed: ${t.message}\n") }
         sb.append("Battery: ${batteryPercent(ctx) ?: "?"}% ${batteryTempC(ctx) ?: "?"} C | thermal ${thermalLabel(thermalStatus(ctx))} | free RAM ${freeMemMb(ctx)} MB\n")
         sb.append("Perf: render ${"%.1f".format(renderFps)} fps | analysis ${"%.1f".format(analysisFps)} fps, ema ${"%.1f".format(analysisMsEma)} ms p50 ${"%.1f".format(analysisStats.p50())} p95 ${"%.1f".format(analysisStats.p95())} ms | quality level $qualityLevel | analysed $framesAnalysed skipped $framesSkipped\n")
-        sb.append("Face: detect ${"%.1f".format(faceDetectMsEma)} ms, embed ${"%.1f".format(faceEmbedMsEma)} ms, embeddings $faceEmbeds, models bundled=${FaceEngine.modelsBundled(ctx)}\n")
+        sb.append("Visual ID: RTMO pose ${"%.1f".format(visualMsEma)} ms, model bundled=${VisualPoseEngine.modelBundled(ctx)}\n")
         if (extra.isNotBlank()) sb.append(extra).append('\n')
         sb.append("--- log ---\n")
         for (l in lines) sb.append(l).append('\n')

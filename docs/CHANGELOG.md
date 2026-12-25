@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.5.0-o - Milestone O: Visual ID replaces facial recognition (2026-12-25)
+- Removed the complete facial-recognition system: implementation, YuNet/SFace models,
+  enrollment screens, stored templates, protocol fields and obsolete tests/docs.
+- Added RTMO-m one-stage multi-person detection + body keypoints via ONNX Runtime;
+  head points are discarded and head position is derived from shoulders.
+- Added chest/leg clothing appearance descriptors, current-match visual registration
+  (front/back/left/right/walking), multi-person tracking with crossing/occlusion handling,
+  duplicate-identity rejection and HIGH/MEDIUM/LOW/UNKNOWN/LOST confidence states.
+- Marker Mode retained temporarily for comparison. Protocol version bumped to 2.
+- Phone verification pending on Realme C61 and vivo Y03.
+
 ## 2.4.0-n (Milestone N full HUD editor + complete-screen 1x landscape, 24 Dec 2026)
 - Full HUD editor in Settings: landscape editor screen; drag Pause, Settings,
   FIRE, RUN, ADS, SCOPE, RELOAD, GRENADE, MEDICAL and SWITCH anywhere.

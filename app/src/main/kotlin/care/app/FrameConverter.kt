@@ -6,7 +6,7 @@ import org.opencv.core.CvType
 import org.opencv.core.Mat
 import org.opencv.imgproc.Imgproc
 
-/** YUV_420_888 camera frame -> upright BGR Mat (only used by Face Identity Mode; Marker Mode keeps its grayscale path). */
+/** YUV_420_888 camera frame -> upright BGR Mat (used by Visual ID Mode; Marker Mode keeps its grayscale path). */
 class FrameConverter {
     private var nv21 = ByteArray(0)
     private var yuv: Mat? = null

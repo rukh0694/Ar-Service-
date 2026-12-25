@@ -6,7 +6,6 @@ IMPORTANT: turn ON Settings > Diagnostics overlay before matches. The top lines 
 
 For EACH phone separately (Realme C61, then vivo Y03):
 - I-1 Marker Mode match, 5 minutes normal play. Screenshot diagnostics at start, middle, end. Note battery % before/after and whether phone feels warm/hot.
-- I-2 Face Identity Mode match (2 players enrolled), 5 minutes. Same screenshots/notes.
 - I-3 Note quality level changes: does it rise when hot/slow and recover later? Any visible lag, bracket delay, or camera stutter? Exact moment.
 - I-4 After match: Device Check screen screenshot + share/copy support report if offered. Send both.
 - I-5 Graphics profile used (Low/Balanced/High) and whether Auto chose it. Try one match on Low and one on Balanced if time; compare diagnostics.

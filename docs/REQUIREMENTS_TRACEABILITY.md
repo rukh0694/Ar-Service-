@@ -8,7 +8,6 @@ Full §§1-61 audit table is in the Milestone A audit document delivered with th
 | 5 | Portrait outside match, landscape in match | AndroidManifest, MainActivity | Implemented but not verified on a physical device | Phone test B1-1..B1-4 |
 | 6 | Standard rear 1x camera, natural FOV, no stretch/crop | CameraCaps, CameraController | Implemented but not verified on a physical device | Device Check + FOV comparison B1-5..B1-7 |
 | 7 | One coordinate system preview/overlay/crosshair | PreviewTransform, ArOverlayView | Implemented but not verified on a physical device | Marker alignment at edges B1-8 |
-| 8-12 | Marker + Face Identity + Re-ID + tracking, same HUD | Existing marker/face code; Re-ID absent | Partially implemented | Milestone D |
 | 13-16 | Screenshot HUD, Run, no removed controls | GameScreen, ArOverlayView (Milestone C) | Implemented but not verified on a physical device | Phone test C-1..C-10; Run host validation in G |
 | 17-24 | 3D weapons, ADS, scope, recoil, feedback | None yet | Not implemented | Milestones E-F |
 | 25-27 | Weapon sounds, grenade (start 2), medical kit (start 3) | Beeps only | Not implemented | Milestones F-G |

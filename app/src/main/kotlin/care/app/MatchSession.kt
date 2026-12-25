@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap
  * and binding to the Wi-Fi network so Android does not route game traffic over mobile data
  * (a Wi-Fi/hotspot without internet would otherwise be skipped by some phones).
  */
-class MatchSession(private val ctx: Context, private val prefs: Prefs, private val faces: FaceService? = null) {
+class MatchSession(private val ctx: Context, private val prefs: Prefs, private val visual: VisualService? = null) {
     var host: HostNode? = null
         private set
     var client: ClientNode? = null
@@ -75,7 +75,7 @@ class MatchSession(private val ctx: Context, private val prefs: Prefs, private v
     fun createMatch(settings: MatchSettings): String {
         shutdown()
         code = newCode()
-        faces?.purge("new match"); faces?.matchCode = code
+        visual?.purge("new match"); visual?.matchCode = code
         acquireNetwork()
         val h = HostNode(settings, prefs.playerName, prefs.token, code)
         val port = h.start()
@@ -92,7 +92,7 @@ class MatchSession(private val ctx: Context, private val prefs: Prefs, private v
     fun join(ip: String, port: Int, matchCode: String) {
         shutdown()
         code = matchCode.uppercase()
-        faces?.restoreFor(code)
+        visual?.purge("joining match"); visual?.matchCode = code
         acquireNetwork()
         val c = ClientNode(ip, port, code, prefs.playerName, prefs.token)
         client = c
@@ -129,6 +129,6 @@ class MatchSession(private val ctx: Context, private val prefs: Prefs, private v
         try { client?.leave() } catch (_: Exception) {}
         host = null; client = null; found.clear(); loadoutSent = false
         releaseNetwork()
-        if (hadSession) faces?.purge("left match")
+        if (hadSession) visual?.purge("left match")
     }
 }

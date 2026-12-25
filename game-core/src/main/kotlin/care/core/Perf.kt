@@ -44,7 +44,7 @@ class AdaptiveQuality {
 
     /** Analysis frame stride: process 1 of every N frames. */
     val analysisStride: Int get() = when (level) { 0 -> 1; 1 -> 2; 2 -> 3; else -> 4 }
-    /** Person detection runs every N processed face frames. */
+    /** Visual pose detection stride under load (MAX profile ignores downgrade). */
     val personEvery: Int get() = when (level) { 0 -> 3; 1 -> 4; 2 -> 6; else -> 8 }
     val effectsEnabled: Boolean get() = level <= 1
 

@@ -91,7 +91,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
     fun updateSettings(s: MatchSettings): String? {
         if (phase != Phase.LOBBY) return "not_lobby"
         settings = s
-        if (s.idMode != IdMode.FACE) for (p in players.values) p.faceConsent = false
+        if (s.idMode != IdMode.VISUAL) for (p in players.values) p.visualConsent = false
         for (p in players.values) {
             p.team = when {
                 s.mode == MatchMode.FFA -> 0
@@ -128,7 +128,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         phase = Phase.LOBBY
         endReason = ""
         for (p in players.values) {
-            p.ready = p.id == hostId; if (settings.retention == FaceRetention.MATCH_END) p.faceConsent = false; p.kills = 0; p.deaths = 0; p.assists = 0; p.alive = true; p.hp = PlayerRules.MAX_HP
+            p.ready = p.id == hostId; p.kills = 0; p.deaths = 0; p.assists = 0; p.alive = true; p.hp = PlayerRules.MAX_HP
         }
         dirty = true
         return snapshots(now)
@@ -142,7 +142,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         if (live.size < 2) return StartResult("need_two_players", emptyList())
         if (settings.mode == MatchMode.SQUAD && live.map { it.team }.toSet().size < 2) return StartResult("need_two_teams", emptyList())
         if (requireReady && live.any { it.id != hostId && !it.ready }) return StartResult("not_all_ready", emptyList())
-        if (settings.idMode == IdMode.FACE && live.any { !it.faceConsent }) return StartResult("need_face_consent", emptyList())
+        if (settings.idMode == IdMode.VISUAL && live.any { !it.visualConsent }) return StartResult("need_visual_consent", emptyList())
         // drop players that are not connected so nobody ghost-plays
         players.values.filter { !it.connected }.map { it.id }.forEach { players.remove(it) }
         for (p in players.values) {
@@ -189,10 +189,10 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
     }
 
     private fun handleLobby(p: PlayerState, msg: Message): List<Outbound> {
-        if (msg.has("fconsent")) {
-            val want = msg.bool("fconsent")
-            // consent can be given only in the lobby of a Face Identity match, but withdrawn at any time
-            if (!want || (phase == Phase.LOBBY && settings.idMode == IdMode.FACE)) { p.faceConsent = want; dirty = true }
+        if (msg.has("vconsent")) {
+            val want = msg.bool("vconsent")
+            // consent can be given only in the lobby of a Visual ID match, but withdrawn at any time
+            if (!want || (phase == Phase.LOBBY && settings.idMode == IdMode.VISUAL)) { p.visualConsent = want; dirty = true }
         }
         if (phase != Phase.LOBBY) return emptyList()
         if (msg.has("ready")) p.ready = msg.bool("ready")
@@ -262,7 +262,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
                 !v.alive -> "target_dead"
                 now < v.invulnUntil -> "target_protected"
                 sameTeam(p, v) && !settings.friendlyFire -> "friendly"
-                settings.idMode == IdMode.FACE && !v.faceConsent -> "not_consented"
+                settings.idMode == IdMode.VISUAL && !v.visualConsent -> "not_consented"
                 conf < Confidence.MEDIUM.level -> "low_confidence"
                 dist < 0.0 || dist > rangeCap(w) * 1.03 -> "out_of_range"
                 else -> ""
@@ -278,9 +278,9 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
         return out
     }
 
-    /** Face mode has no reliable distance, so hits are additionally capped at the match's face range (a game rule, not a measurement). */
+    /** Visual mode has no reliable distance, so hits are additionally capped at the match's visual range (a game rule, not a measurement). */
     private fun rangeCap(w: WeaponDef): Double =
-        if (settings.idMode == IdMode.FACE) min(w.maxRange, settings.faceMaxRangeM.toDouble()) else w.maxRange
+        if (settings.idMode == IdMode.VISUAL) min(w.maxRange, settings.visualMaxRangeM.toDouble()) else w.maxRange
 
     private fun handleReload(p: PlayerState, msg: Message, now: Long): List<Outbound> {
         gate(p, msg, now)?.let { return listOf(ack(p, msg, false, it, now)) }
@@ -324,7 +324,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
             !v.connected -> "target_disconnected"
             !v.alive -> "target_dead"
             sameTeam(p, v) && !settings.friendlyFire -> "friendly"
-            settings.idMode == IdMode.FACE && !v.faceConsent -> "not_consented"
+            settings.idMode == IdMode.VISUAL && !v.visualConsent -> "not_consented"
             conf < Confidence.MEDIUM.level -> "low_confidence"
             dist < 0.0 || dist > PlayerRules.GRENADE_MAX_RANGE_M -> "out_of_range"
             else -> ""
@@ -527,7 +527,7 @@ class HostEngine(initial: MatchSettings, val code: String, val hostId: Int = 0) 
             if (p.connected) flags = flags or 2
             if (p.ready) flags = flags or 4
             if (p.reloadUntil > now) flags = flags or 8
-            if (p.faceConsent) flags = flags or 16
+            if (p.visualConsent) flags = flags or 16
             if (p.sprinting) flags = flags or 32
             if (p.healUntil > now) flags = flags or 64
             f["p$i"] = "${p.id},${p.team},${p.hp},${p.shield},${p.ammo[0]},${p.ammo[1]},${p.activeSlot},${p.kills},${p.deaths},${p.assists},$flags,${p.grenades},${p.medical},${p.stamina.toInt()}"

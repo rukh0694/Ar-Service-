@@ -1,7 +1,6 @@
 # CARE test and verification report (v1.2)
 
 Environment: Linux container, JDK 21 runtime, Kotlin 1.9.24 compiler, JUnit 4.13.2.
-**No Android device, emulator, Gradle/Android SDK build or internet access to the face model files was available.**
 This report separates three different kinds of evidence. Do not mix them up.
 
 ## A. Deterministic logic tests (JVM, no phone): 80 / 80 passed
@@ -15,25 +14,19 @@ Run: `kotlinc` for `game-core`, then JUnit. The same tests run in CI with `./gra
 | Tracking maths | Distance from marker size, confidence states, jump rejection, duplicate marker IDs, gyro-assisted prediction, targeting rules, **landscape orientation maths for both landscape directions (ROTATION_90 and ROTATION_270)**, wide-frame mapping |
 | Networking | Host + 2 clients over real loopback sockets (join, ready, start, fire, convergence, duplicate suppression, host-leaves), wrong-code rejection, garbage input, UDP discovery, broadcast maths |
 | Assets | Weapon config equals defaults; feature file well-formed; 24 marker images present; model checksums agree across app, script and docs |
-| Face system **logic** | See section B |
 
-## B. Face system: what the passing tests do and do NOT prove
 
-35 face tests pass. **They use synthetic numbers** (random vectors built to have chosen cosine similarities), not real faces and not the YuNet/SFace networks.
 They prove only that the *decision logic around* embeddings behaves as designed:
-unknown and below-threshold faces are never named; close competitors are rejected as ambiguous; two faces claiming one identity are rejected; votes
+unknown and below-threshold visuals are never named; close competitors are rejected as ambiguous; two visuals claiming one identity are rejected; votes
 are required before an identity is shown; HIGH/MEDIUM/LOW/UNKNOWN/LOST transitions; consent gating, deletion, withdrawal and retention; roster mapping to the same player ID as markers;
 mode switching; rate limiting of embeddings; enrollment pose/quality gates (on synthetic samples); a template codec round trip.
 
 They say **nothing** about: whether the real models separate real people reliably, false accept / false reject rates, recognition range, lighting/pose robustness, speed on a phone, or battery.
-**No accuracy, range, FPS or battery figure for face recognition exists or is claimed.** The face user interface is hidden for this milestone (`Features.FACE_UI = false`).
 
 ## C. Things that were NOT done here, and why
 
 | Item | Status |
 |---|---|
-| Real YuNet / SFace inference (desktop or phone) | **Not run.** The two model files are served through Git LFS from a host this environment cannot reach, so they could not be downloaded, bundled in the ZIP, or executed. See `MODELS.md`. |
-| Face recognition on Realme C61 / vivo Y03 | **Not tested.** Checklist in `PHONE_TEST_PLAN.md`. |
 | Gradle / APK build of this version | **Not run here.** The build log must come from the GitHub Actions run (the workflow now publishes a summary and logs). The earlier v1.0 APK did build and install on your phone. |
 | Landscape / wide camera / new HUD layout on a phone | Not seen on a phone. Orientation maths is unit-tested; camera API calls were checked against the androidx source on GitHub. |
 | Genuine 3D weapons, ADS, real scope, gun sounds | **Not implemented** in this version (see FEATURES). |

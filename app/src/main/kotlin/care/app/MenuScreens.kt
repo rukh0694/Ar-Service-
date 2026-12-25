@@ -20,7 +20,7 @@ fun MainActivity.showSafety(first: Boolean = false) {
     c.addView(card, Ui.lp(top = 8))
     val priv = Ui.card(this)
     priv.addView(Ui.tv(this, "Privacy", 16f, Ui.ACCENT, true))
-    priv.addView(Ui.note(this, "• Marker Mode identifies players by printed codes. Optional Face Identity Mode recognises only players who gave consent and were enrolled on this phone; everyone else shows as UNKNOWN. Face/body templates stay on this phone, are never uploaded, and are deleted at match end or when consent is withdrawn.\n• Camera frames are analysed on this phone and are never uploaded, stored or sent to other players.\n• Matches run over your local Wi-Fi or hotspot. No account, cloud or internet service is used.\n• Only small settings and a short match history are stored on this phone."))
+    priv.addView(Ui.note(this, "\u2022 Visual ID detects people and body points on this phone and matches chest/leg clothing appearance against players registered for this match. It does not use facial recognition, markers or wearable equipment. Appearance numbers stay in memory on this phone, are never uploaded, and are deleted at match end or when consent is withdrawn.\n\u2022 Marker Mode remains temporarily available for comparison and identifies players by printed codes.\n\u2022 Camera frames are analysed on this phone and are never uploaded, stored or sent to other players.\n\u2022 Matches run over your local Wi-Fi or hotspot. No account, cloud or internet service is used.\n\u2022 Only small settings and a short match history are stored on this phone."))
     c.addView(priv, Ui.lp(top = 12))
     c.addView(Ui.btn(this, if (first) "I understand - continue" else "OK", true, true) { prefs.safetyAccepted = true; showMenu() }, Ui.lp(top = 16))
     setScreen("safety", root)
@@ -176,9 +176,9 @@ fun MainActivity.showDeviceCheck() {
     val vision = MarkerDetector()
     rows.add(CheckRow("Marker vision (OpenCV)", if (vision.available) 0 else 2, if (vision.available) "Native library loaded" else "Failed: ${vision.error}"))
     vision.release()
-    val modelsOk = FaceEngine.modelsBundled(this)
-    rows.add(CheckRow("Face models (optional Face Identity Mode)", if (modelsOk) 0 else 1,
-        if (modelsOk) "Face detector and embedding model are inside this APK (offline)." else "Not bundled in this build: Face Identity Mode is unavailable; Marker Mode is unaffected. The GitHub build step 'Fetch face models' must succeed."))
+    val modelsOk = VisualPoseEngine.modelBundled(this)
+    rows.add(CheckRow("Visual ID pose model (RTMO-m)", if (modelsOk) 0 else 1,
+        if (modelsOk) "RTMO-m multi-person pose model is inside this APK (offline)." else "Not bundled in this build: Visual ID is unavailable; Marker Mode is unaffected. The model fetch step must succeed."))
     // B1: full Camera2 enumeration + which standard rear camera will be selected at 1.0x.
     try {
         val cams = CameraCaps.enumerate(this)

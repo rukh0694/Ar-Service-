@@ -1,7 +1,6 @@
 package care.app
 
 import care.core.*
-import care.face.FacePolicy
 import care.net.ClientNode
 import care.net.HostNode
 
@@ -14,7 +13,7 @@ fun MainActivity.buildResults(s: MatchSession, hostLost: Boolean) {
         c.addView(Ui.btn(this, "Back to menu", true, true) { leaveMatch() }, Ui.lp(top = 12))
         setScreen("results", root); return
     }
-    if (FacePolicy.purgeWhenMatchEnds(v.settings.retention) && v.settings.idMode == IdMode.FACE) faceService.purge("match ended (retention policy)")
+    visualService.purge("match ended")
     if (hostLost) c.addView(Ui.note(this, "Connection to the host was lost, so the match ended safely. Showing the last state received.", Ui.YELLOW), Ui.lp())
     val why = when (v.endReason) {
         "time" -> "Time limit reached"; "score_limit" -> "Score limit reached"; "last_standing" -> "Last team/player standing"

@@ -69,8 +69,8 @@ class GameScreen(private val act: MainActivity, private val link: BaseLink) {
         }
         root.requestApplyInsets()
         buildControls()
-        if (Features.FACE_UI && link.mirror.view?.settings?.idMode == IdMode.FACE) {
-            val wd = Ui.btn(act, "Withdraw face consent") { link.lobby("fconsent" to false); act.toast("Consent withdrawn: other phones delete your face template.") }
+        if (link.mirror.view?.settings?.idMode == IdMode.VISUAL) {
+            val wd = Ui.btn(act, "Withdraw visual consent") { link.lobby("vconsent" to false); act.toast("Consent withdrawn: other phones delete your visual registration.") }
                 .apply { minHeight = Ui.dp(36); minimumHeight = Ui.dp(36); textSize = 11f }
             root.addView(wd, FrameLayout.LayoutParams(Ui.WRAP, Ui.WRAP, Gravity.TOP or Gravity.START).also { it.topMargin = Ui.dp(112); it.leftMargin = Ui.dp(12) })
         }

@@ -27,10 +27,19 @@ class AssetConsistencyTest {
         for (i in 0 until 24) assertTrue("marker $i", File(dir, "marker_%02d.png".format(i)).length() > 1000)
     }
 
-    @Test fun modelChecksumsAgreeBetweenAppScriptAndDocs() {
-        val files = listOf("../app/src/main/kotlin/care/app/FaceEngine.kt", "../tools/fetch_models.sh", "../docs/MODELS.md").map { File(it) }
+    @Test fun visualModelNameAgreesBetweenAppScriptAndDocs() {
+        val files = listOf("../app/src/main/kotlin/care/app/VisualPoseEngine.kt", "../tools/fetch_models.sh", "../docs/MODELS.md").map { File(it) }
         assumeTrue(files.all { it.exists() })
-        for (sha in listOf("8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4", "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79"))
-            for (f in files) assertTrue("${f.name} lacks $sha", f.readText().contains(sha))
+        for (f in files) assertTrue("${f.name} lacks RTMO model name", f.readText().contains("rtmo_m_body7_640.onnx"))
+    }
+
+    @Test fun noFaceRecognitionCodeOrModelsRemain() {
+        val roots = listOf(File("../app/src/main/kotlin"), File("../game-core/src/main/kotlin"), File("../tools"))
+        assumeTrue(roots.all { it.exists() })
+        val banned = listOf("YuNet", "SFace", "FaceEngine", "FaceService", "care.face", "face_recognition", "face_detection_yunet")
+        for (root in roots) root.walkTopDown().filter { it.isFile }.forEach { f ->
+            val text = f.readText()
+            for (b in banned) assertFalse("${f.path} still contains $b", text.contains(b))
+        }
     }
 }

@@ -31,7 +31,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var prefs: Prefs
     lateinit var caps: DeviceCaps
     var session: MatchSession? = null
-    val faceService: FaceService get() = (application as CareApp).faceService
+    val visualService: VisualService get() = (application as CareApp).visualService
     var game: GameScreen? = null
     var screen = "menu"
     val handler = Handler(Looper.getMainLooper())
@@ -58,7 +58,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(view)
     }
 
-    /** Portrait outside matches (menus, lobby, loadout, settings, enrollment, results). */
+    /** Portrait outside matches (menus, lobby, loadout, settings, visual registration, results). */
     fun applyPortrait() {
         if (requestedOrientation != ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT) {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
@@ -117,9 +117,8 @@ class MainActivity : AppCompatActivity() {
             "hudeditor" -> showSettings()
             "lobby", "results" -> confirmLeave()
             "join", "create" -> showPlay()
-            "facecapture" -> stopFaceCapture()
-            "bodycapture" -> stopBodyCapture()
-            "facesetup" -> showLobby()
+            "visualcapture" -> stopVisualCapture()
+            "visualsetup" -> showLobby()
             else -> showMenu()
         }
     }
@@ -135,7 +134,7 @@ class MainActivity : AppCompatActivity() {
         stopGameIfAny()
         val s = session
         session = null
-        faceService.purge("left match")
+        visualService.purge("left match")
         if (s != null) Thread { try { s.shutdown() } catch (_: Exception) {} }.start()
         showMenu()
     }
@@ -144,8 +143,7 @@ class MainActivity : AppCompatActivity() {
         super.onStop()
         // Camera must never keep running in the background: leaving the app during play ends the local camera use.
         if (screen == "game") { game?.stop() }
-        if (screen == "facecapture") stopFaceCapture()
-        if (screen == "bodycapture") stopBodyCapture() // camera never stays on in the background
+        if (screen == "visualcapture") stopVisualCapture() // camera never stays on in the background
     }
 
     override fun onStart() {
@@ -156,7 +154,7 @@ class MainActivity : AppCompatActivity() {
     override fun onDestroy() {
         super.onDestroy()
         stopGameIfAny()
-        if (isFinishing) faceService.purge("app closed")
+        if (isFinishing) visualService.purge("app closed")
         val s = session
         session = null
         if (s != null && isFinishing) Thread { try { s.shutdown() } catch (_: Exception) {} }.start()
