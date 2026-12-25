@@ -20,7 +20,10 @@ class VisualService(private val ctx: Context) {
     var matchCode: String = ""
 
     @Synchronized fun acquireEngine(): VisualPoseEngine {
-        val e = engine ?: VisualPoseEngine(ctx).also { engine = it }
+        val e = engine ?: try { VisualPoseEngine(ctx) } catch (t: Throwable) {
+            Diag.log("visual", "engine creation failed safely: ${t.message}")
+            VisualPoseEngine(ctx, failed = true)
+        }.also { engine = it }
         engineRefs++
         return e
     }

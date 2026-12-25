@@ -214,11 +214,17 @@ class MainActivity : AppCompatActivity() {
         ensureCamera {
             stopGameIfAny()
             handler.removeCallbacksAndMessages(null)
-            val s = SoloScreen(this, difficulty)
-            screen = "solo"; solo = s
-            applyMatchLandscape()
-            setContentView(s.root)
-            s.start()
+            try {
+                val s = SoloScreen(this, difficulty)
+                screen = "solo"; solo = s
+                applyMatchLandscape()
+                setContentView(s.root)
+                s.start()
+            } catch (t: Throwable) {
+                Diag.log("solo", "Solo start failed safely: ${t.javaClass.simpleName}: ${t.message}")
+                solo = null; applyPortrait(); showSoloSetup()
+                toast("Solo could not start on this phone — please send a screenshot of Device Check")
+            }
         }
     }
     fun leaveSolo() { stopGameIfAny(); showPlay() }

@@ -27,7 +27,7 @@ import kotlin.math.sqrt
  * Appearance descriptors are sampled from keypoint-defined chest and leg regions,
  * so clothing colour/pattern analysis follows the body in front, side and back views.
  */
-class VisualPoseEngine(private val ctx: Context) {
+class VisualPoseEngine(private val ctx: Context, failed: Boolean = false) {
     @Volatile var available = false
         private set
     @Volatile var error: String? = null
@@ -40,11 +40,15 @@ class VisualPoseEngine(private val ctx: Context) {
     private var env: OrtEnvironment? = null
     private var session: OrtSession? = null
     private val input = FloatArray(3 * INPUT * INPUT)
-    private val resized = Mat()
-    private val canvas = Mat()
+    private var resized: Mat? = null
+    private var canvas: Mat? = null
 
     init {
-        try {
+        if (failed) {
+            error = "visual engine unavailable"
+        } else try {
+            check(NativeLibs.loadOpenCv()) { NativeLibs.openCvError ?: "OpenCV native load failed" }
+            resized = Mat(); canvas = Mat()
             val bytes = ctx.assets.open("models/$MODEL_NAME").use { it.readBytes() }
             require(bytes.size > 1_000_000) { "visual model asset is missing or truncated (${bytes.size} bytes)" }
             val e = OrtEnvironment.getEnvironment()
@@ -87,12 +91,14 @@ class VisualPoseEngine(private val ctx: Context) {
             val rh = max(1, (bgr.rows() * scale).toInt())
             val padX = (INPUT - rw) / 2
             val padY = (INPUT - rh) / 2
-            Imgproc.resize(bgr, resized, Size(rw.toDouble(), rh.toDouble()), 0.0, 0.0, Imgproc.INTER_LINEAR)
-            canvas.create(INPUT, INPUT, bgr.type())
-            canvas.setTo(org.opencv.core.Scalar(114.0, 114.0, 114.0))
-            resized.copyTo(canvas.submat(padY, padY + rh, padX, padX + rw))
+            val resizedMat = resized ?: Mat().also { resized = it }
+            val canvasMat = canvas ?: Mat().also { canvas = it }
+            Imgproc.resize(bgr, resizedMat, Size(rw.toDouble(), rh.toDouble()), 0.0, 0.0, Imgproc.INTER_LINEAR)
+            canvasMat.create(INPUT, INPUT, bgr.type())
+            canvasMat.setTo(org.opencv.core.Scalar(114.0, 114.0, 114.0))
+            resizedMat.copyTo(canvasMat.submat(padY, padY + rh, padX, padX + rw))
             val bytes = ByteArray(INPUT * INPUT * 3)
-            canvas.get(0, 0, bytes)
+            canvasMat.get(0, 0, bytes)
             val plane = INPUT * INPUT
             for (i in 0 until plane) {
                 input[i] = (bytes[i * 3].toInt() and 0xFF).toFloat()              // B
@@ -244,7 +250,7 @@ class VisualPoseEngine(private val ctx: Context) {
     @Synchronized fun release() {
         try { session?.close() } catch (_: Throwable) {}
         session = null; available = false
-        resized.release(); canvas.release()
+        resized?.release(); canvas?.release(); resized = null; canvas = null
     }
 
     companion object {

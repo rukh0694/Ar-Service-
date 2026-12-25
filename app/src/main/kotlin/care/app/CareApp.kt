@@ -30,6 +30,7 @@ class CareApp : Application() {
         } catch (e: Exception) {
             Diag.log("weapons", "weapons.cfg unreadable: ${e.message}")
         }
+        NativeLibs.loadOpenCv()
         visualService = VisualService(this) // registrations are memory-only and start empty
         Diag.log("app", "started on ${caps.model}, profile ${prefs.graphics}")
     }

@@ -14,6 +14,7 @@ class FrameConverter {
     private var out: Mat? = null
 
     fun toUprightBgr(img: ImageProxy, rotationDeg: Int): Mat {
+        check(NativeLibs.loadOpenCv()) { NativeLibs.openCvError ?: "OpenCV native load failed" }
         val w = img.width; val h = img.height
         val need = w * h * 3 / 2
         if (nv21.size != need) nv21 = ByteArray(need)

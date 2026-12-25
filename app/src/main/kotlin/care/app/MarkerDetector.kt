@@ -24,7 +24,7 @@ class MarkerDetector {
 
     init {
         try {
-            System.loadLibrary("opencv_java4")
+            check(NativeLibs.loadOpenCv()) { NativeLibs.openCvError ?: "OpenCV native load failed" }
             val dict: Dictionary = Objdetect.getPredefinedDictionary(Objdetect.DICT_4X4_50)
             detector = ArucoDetector(dict, DetectorParameters())
             available = true

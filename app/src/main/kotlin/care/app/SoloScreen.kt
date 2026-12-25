@@ -316,13 +316,16 @@ class SoloScreen(private val act: MainActivity, difficulty: SoloDifficulty) {
     }
     fun start() {
         running = true; paused = false
-        if (audio == null) audio = WeaponAudio(act, prefs)
+        try { if (audio == null) audio = WeaponAudio(act, prefs) } catch (t: Throwable) { Diag.log("solo", "audio init failed: ${t.message}"); audio = null }
         orientation.screenRotationDeg = when (act.display?.rotation) { android.view.Surface.ROTATION_90 -> 90; android.view.Surface.ROTATION_270 -> 270; else -> 90 }
-        orientation.start()
-        poseEngine = act.visualService.acquireEngine(); converter = FrameConverter()
+        try { orientation.start() } catch (t: Throwable) { Diag.log("solo", "orientation start failed: ${t.message}") }
+        try { poseEngine = act.visualService.acquireEngine() } catch (t: Throwable) { Diag.log("solo", "pose engine failed: ${t.message}"); poseEngine = null }
+        converter = FrameConverter()
         if (poseEngine?.available != true) personCheckNote = "person check unavailable — keep space clear"
-        camera = CameraController(act, act, preview, profile, onImage = ::onImage,
-            onError = { banner("Camera error: $it") }, fullScreenLandscape = true).also { it.start() }
+        try {
+            camera = CameraController(act, act, preview, profile, onImage = ::onImage,
+                onError = { banner("Camera error: $it") }, fullScreenLandscape = true).also { it.start() }
+        } catch (t: Throwable) { Diag.log("solo", "camera start failed: ${t.message}"); banner("Camera could not start — check permission and retry") }
         engine.start(System.currentTimeMillis(), heading())
         act.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         handler.post(loop); refreshControls()

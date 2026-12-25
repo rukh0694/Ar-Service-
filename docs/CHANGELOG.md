@@ -172,3 +172,4 @@
   on another account/developer.
 - No gameplay change in J. Physical-device verification remains outstanding and is
   not claimed.
+- Solo-start crash fix: OpenCV native library now loaded safely at app start / before Visual ID & Solo person detection (previously only Marker Mode loaded it, so Solo-first entry could throw UnsatisfiedLinkError creating OpenCV Mat). Solo start is defensive: audio/orientation/pose/camera failures show a message instead of crashing.
