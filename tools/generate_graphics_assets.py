@@ -378,9 +378,9 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     expected = []
     for weapon in WEAPONS:
-        expected += [f"{weapon}_albedo_rough.png", f"{weapon}_albedo_rough_carbon.png",
-                     f"{weapon}_albedo_rough_desert.png", f"{weapon}_normal_metal_ao.png"]
-    expected += ["material_albedo_rough.png", "material_normal_metal_ao.png", "environment.png", "effects.png", "menu_background.png"]
+        expected += [f"{weapon}_albedo_rough.webp", f"{weapon}_albedo_rough_carbon.webp",
+                     f"{weapon}_albedo_rough_desert.webp", f"{weapon}_normal_metal_ao.webp"]
+    expected += ["material_albedo_rough.webp", "material_normal_metal_ao.webp", "environment.webp", "effects.webp", "menu_background.webp"]
     if not args.force and all((out / name).exists() and (out / name).stat().st_size > 100_000 for name in expected):
         print(f"Graphics assets already present in {out}; use --force to regenerate.")
         return
